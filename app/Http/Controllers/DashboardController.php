@@ -7,11 +7,17 @@ use App\Models\Shipment;
 use App\Models\ShipmentException;
 use App\Models\TrackingEvent;
 use App\Models\User;
+use App\Services\ShipmentMapService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 
 class DashboardController extends Controller
 {
+    public function __construct(
+        private ShipmentMapService $shipmentMapService
+    ) {
+    }
+
     /**
      * Tampilkan dashboard sesuai role pengguna.
      */
@@ -23,7 +29,7 @@ class DashboardController extends Controller
             'admin' => $this->adminDashboard($user),
             'operator' => $this->operatorDashboard($user),
             'customer' => $this->customerDashboard($user),
-            default => abort(403, 'Role pengguna tidak dikenali.'),
+            default => abort(403, __('app.unknown_role')),
         };
     }
 
@@ -98,12 +104,15 @@ class DashboardController extends Controller
             'delayedShipments' => $delayedShipments,
             'shipmentTrend' => $shipmentTrend,
 
-            'recentShipments' => Shipment::with([
+            'recentShipments' => $recentShipments = Shipment::with([
                 'customer',
                 'carrier',
                 'originLocation',
                 'destinationLocation',
+                'trackingEvents.location',
             ])->latest()->limit(6)->get(),
+
+            'mapShipments' => $this->shipmentMapService->buildMany($recentShipments),
 
             'recentActivities' => AuditLog::with('user')
                 ->latest('created_at')
@@ -124,6 +133,46 @@ class DashboardController extends Controller
             ->groupBy('status')
             ->pluck('total', 'status');
 
+        $recentAssignedExceptions = (clone $assignedExceptions)
+            ->with([
+                'shipment.customer',
+                'shipment.originLocation',
+                'shipment.destinationLocation',
+                'shipment.trackingEvents' => fn ($q) => $q->where('created_by', $user->id)->with('location'),
+            ])
+            ->latest('detected_at')
+            ->limit(6)
+            ->get();
+
+        $recentTrackingEvents = TrackingEvent::with([
+            'shipment.originLocation',
+            'shipment.destinationLocation',
+            'shipment.trackingEvents' => fn ($q) => $q->where('created_by', $user->id)->with('location'),
+        ])
+            ->where('created_by', $user->id)
+            ->latest('event_at')
+            ->limit(6)
+            ->get();
+
+        $operatorShipments = $recentAssignedExceptions
+            ->pluck('shipment')
+            ->merge($recentTrackingEvents->pluck('shipment'))
+            ->filter()
+            ->unique('id')
+            ->values();
+
+        if ($operatorShipments->isEmpty()) {
+            $operatorShipments = Shipment::with([
+                'originLocation',
+                'destinationLocation',
+                'trackingEvents.location',
+            ])
+                ->whereNotIn('current_status', ['DELIVERED', 'CANCELLED'])
+                ->latest()
+                ->limit(6)
+                ->get();
+        }
+
         return view('dashboards.operator', [
             'user' => $user,
             'assignedExceptionCount' => (clone $assignedExceptions)->count(),
@@ -134,19 +183,12 @@ class DashboardController extends Controller
                 ->where('status', 'RESOLVED')
                 ->count(),
             'exceptionStatusCounts' => $exceptionStatusCounts,
-            'recentAssignedExceptions' => (clone $assignedExceptions)
-                ->with('shipment.customer')
-                ->latest('detected_at')
-                ->limit(6)
-                ->get(),
+            'recentAssignedExceptions' => $recentAssignedExceptions,
             'todayTrackingCount' => TrackingEvent::where('created_by', $user->id)
                 ->whereDate('event_at', today())
                 ->count(),
-            'recentTrackingEvents' => TrackingEvent::with('shipment')
-                ->where('created_by', $user->id)
-                ->latest('event_at')
-                ->limit(6)
-                ->get(),
+            'recentTrackingEvents' => $recentTrackingEvents,
+            'mapShipments' => $this->shipmentMapService->buildMany($operatorShipments),
         ]);
     }
 
@@ -167,6 +209,17 @@ class DashboardController extends Controller
             fn ($query) => $query->where('customer_id', $user->id)
         );
 
+        $recentShipments = (clone $customerShipments)
+            ->with([
+                'carrier',
+                'originLocation',
+                'destinationLocation',
+                'trackingEvents.location',
+            ])
+            ->latest()
+            ->limit(6)
+            ->get();
+
         return view('dashboards.customer', [
             'user' => $user,
             'totalShipments' => (clone $customerShipments)->count(),
@@ -183,11 +236,8 @@ class DashboardController extends Controller
             'unreadNotifications' => $user->notifications()
                 ->whereNull('read_at')
                 ->count(),
-            'recentShipments' => (clone $customerShipments)
-                ->with(['carrier', 'originLocation', 'destinationLocation'])
-                ->latest()
-                ->limit(6)
-                ->get(),
+            'recentShipments' => $recentShipments,
+            'mapShipments' => $this->shipmentMapService->buildMany($recentShipments),
             'recentNotifications' => $user->notifications()
                 ->with('shipment')
                 ->latest()

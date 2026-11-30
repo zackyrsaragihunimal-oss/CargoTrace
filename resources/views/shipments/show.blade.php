@@ -1,13 +1,13 @@
 
 @extends('layouts.app')
 
-@section('title', 'Shipment Detail')
-@section('header', 'Shipment Overview')
+@section('title', __('shipments.detail_title'))
+@section('header', __('shipments.detail_title'))
 
 @section('sidebar-menu')
     <a href="{{ route('shipments.index') }}"
        class="{{ request()->routeIs('shipments.*') ? 'active' : '' }}">
-        Shipments
+        {{ __('shipments.menu') }}
     </a>
 @endsection
 
@@ -52,10 +52,10 @@
         gap: 8px;
         min-height: 40px;
         padding: 9px 14px;
-        border: 1px solid #dce3ed;
+        border: 1px solid #CBD9D0;
         border-radius: 8px;
         background: #fff;
-        color: #2563eb;
+        color: #287A57;
         font-size: 12px;
         font-weight: 700;
         text-decoration: none;
@@ -63,8 +63,8 @@
     }
 
     .ct-back:hover {
-        border-color: #bfdbfe;
-        background: #eff6ff;
+        border-color: #287A57;
+        background: #E8F3EC;
     }
 
     .ct-hero {
@@ -76,19 +76,19 @@
         overflow: hidden;
         padding: 25px 28px;
         margin-bottom: 18px;
-        border: 1px solid #dbeafe;
+        border: 1px solid #C9E3D3;
         border-radius: 14px;
-        background: linear-gradient(115deg, #eff6ff, #fff 75%);
+        background: linear-gradient(115deg, #E8F3EC, #fff 75%);
     }
 
     .ct-eyebrow {
         display: inline-block;
         margin-bottom: 12px;
         padding: 6px 10px;
-        border: 1px solid #dbeafe;
+        border: 1px solid #C9E3D3;
         border-radius: 20px;
         background: #fff;
-        color: #2563eb;
+        color: #287A57;
         font-size: 10px;
         font-weight: 800;
         letter-spacing: .7px;
@@ -96,7 +96,7 @@
 
     .ct-hero h2 {
         margin: 0 0 10px;
-        color: #172b4d;
+        color: #142B45;
         font-size: clamp(22px, 3vw, 29px);
         font-weight: 800;
         overflow-wrap: anywhere;
@@ -105,7 +105,7 @@
     .ct-hero p {
         max-width: 560px;
         margin: 0;
-        color: #64748b;
+        color: #64766C;
         font-size: 12px;
         line-height: 1.7;
     }
@@ -114,10 +114,10 @@
         display: inline-block;
         margin-top: 15px;
         padding: 7px 12px;
-        border: 1px solid #bfdbfe;
+        border: 1px solid #C9E3D3;
         border-radius: 20px;
-        background: #dbeafe;
-        color: #1d4ed8;
+        background: #E8F3EC;
+        color: #1D6245;
         font-size: 10px;
         font-weight: 800;
     }
@@ -205,10 +205,10 @@
         width: 42px;
         height: 42px;
         place-items: center;
-        border: 1px solid #dbeafe;
+        border: 1px solid #C9E3D3;
         border-radius: 50%;
-        background: #eff6ff;
-        color: #2563eb;
+        background: #E8F3EC;
+        color: #287A57;
         font-size: 20px;
     }
 
@@ -335,7 +335,7 @@
     .ct-timeline {
         margin-left: 8px;
         padding-left: 23px;
-        border-left: 2px solid #dbeafe;
+        border-left: 2px solid #C9E3D3;
     }
 
     .ct-timeline-item {
@@ -353,9 +353,9 @@
         left: -30px;
         width: 10px;
         height: 10px;
-        border: 3px solid #dbeafe;
+        border: 3px solid #E8F3EC;
         border-radius: 50%;
-        background: #2563eb;
+        background: #287A57;
         content: "";
     }
 
@@ -398,17 +398,17 @@
         align-items: center;
         gap: 10px;
         padding: 14px 17px;
-        border: 1px solid #dbeafe;
+        border: 1px solid #C9E3D3;
         border-radius: 10px;
-        background: #eff6ff;
-        color: #475569;
+        background: #E8F3EC;
+        color: #334B40;
         font-size: 11px;
         line-height: 1.6;
     }
 
     .ct-footer-note strong {
         flex-shrink: 0;
-        color: #1d4ed8;
+        color: #1D6245;
         font-weight: 750;
     }
 
@@ -475,29 +475,29 @@
 
     <div class="ct-heading">
         <div>
-            <h1>Detail Pengiriman</h1>
-            <p>Pantau informasi, jadwal, dan perjalanan cargo kamu.</p>
+            <h1>{{ __('shipments.detail_title') }}</h1>
+            <p>{{ __('shipments.detail_description') }}</p>
         </div>
 
         <a href="{{ route('shipments.index') }}" class="ct-back">
-            &larr; Kembali ke Daftar
+            {{ __('shipments.back') }}
         </a>
     </div>
 
     {{-- HERO SHIPMENT --}}
     <section class="ct-hero">
         <div>
-            <span class="ct-eyebrow">CARGOTRACE DELIVERY</span>
+            <span class="ct-eyebrow">{{ __('shipments.hero_eyebrow') }}</span>
 
             <h2>{{ $shipment->shipment_number }}</h2>
 
             <p>
-                Semua informasi pengiriman tersedia dalam satu tempat.
-                Pantau detail perjalanan cargo kamu bersama CargoTrace.
+                {{ __('shipments.hero_description') }}
+
             </p>
 
             <span class="ct-hero-status">
-                {{ str_replace('_', ' ', $shipment->current_status) }}
+                {{ __('shipments.statuses.' . $shipment->current_status) }}
             </span>
         </div>
 
@@ -512,13 +512,13 @@
     {{-- ROUTE --}}
     <section class="ct-panel">
         <div class="ct-panel-heading">
-            <h3>Rute Pengiriman</h3>
-            <span>Origin & Destination</span>
+            <h3>{{ __('shipments.route_subtitle') }}</h3>
+            <span>{{ __('shipments.origin_label') }} / {{ __('shipments.destination_label') }}</span>
         </div>
 
         <div class="ct-route">
             <div>
-                <div class="ct-route-label">LOKASI ASAL</div>
+                <div class="ct-route-label">{{ __('shipments.origin_label') }}</div>
                 <div class="ct-route-city">
                     {{ $shipment->originLocation->city ?? '-' }}
                 </div>
@@ -530,7 +530,7 @@
             <div class="ct-route-icon">&rarr;</div>
 
             <div>
-                <div class="ct-route-label">LOKASI TUJUAN</div>
+                <div class="ct-route-label">{{ __('shipments.destination_label') }}</div>
                 <div class="ct-route-city">
                     {{ $shipment->destinationLocation->city ?? '-' }}
                 </div>
@@ -541,41 +541,78 @@
         </div>
     </section>
 
+    {{-- NATIONAL ROUTE MAP --}}
+    <x-indonesia-shipment-map
+        :shipments="[$mapData]"
+        :single="true"
+        height="360px"
+    />
+
+    {{-- EXTERNAL WEATHER CONTEXT --}}
+    <section class="ct-panel">
+        <div class="ct-panel-heading">
+            <h3>{{ __('shipments.weather.title') }}</h3>
+            <span>{{ __('shipments.weather.subtitle') }}</span>
+        </div>
+
+        @if (!empty($weather) && !empty($weather['available']))
+            <div class="ct-grid">
+                <div class="ct-info">
+                    <small>{{ __('shipments.location') }}</small>
+                    <strong>{{ $weather['location'] ?? ($shipment->destinationLocation->city ?? '-') }}</strong>
+                </div>
+                <div class="ct-info">
+                    <small>{{ __('shipments.weather.temperature') }}</small>
+                    <strong>{{ $weather['temperature_c'] }} &deg;C ({{ __('shipments.weather.conditions.' . ($weather['condition_key'] ?? 'unknown')) }})</strong>
+                </div>
+                <div class="ct-info">
+                    <small>{{ __('shipments.weather.wind') }}</small>
+                    <strong>{{ $weather['wind_speed_kmh'] ?? '-' }} km/h</strong>
+                </div>
+            </div>
+        @else
+            <div class="ct-footer-note">
+                <strong>{{ $weather['source'] ?? 'Weather' }}:</strong>
+                <span>{{ __('shipments.weather.unavailable') }}</span>
+            </div>
+        @endif
+    </section>
+
     {{-- SHIPMENT INFORMATION --}}
     <section class="ct-panel">
         <div class="ct-panel-heading">
-            <h3>Informasi Shipment</h3>
-            <span>Shipment Information</span>
+            <h3>{{ __('shipments.information_title') }}</h3>
+            <span>{{ __('shipments.information_title') }}</span>
         </div>
 
         <div class="ct-grid">
             <div class="ct-info">
-                <small>Customer</small>
+                <small>{{ __('shipments.customer') }}</small>
                 <strong>{{ $shipment->customer->name ?? '-' }}</strong>
             </div>
 
             <div class="ct-info">
-                <small>Carrier</small>
+                <small>{{ __('shipments.carrier') }}</small>
                 <strong>{{ $shipment->carrier->name ?? '-' }}</strong>
             </div>
 
             <div class="ct-info">
-                <small>Jenis Cargo</small>
+                <small>{{ __('shipments.cargo_type') }}</small>
                 <strong>{{ $shipment->cargo_type ?? '-' }}</strong>
             </div>
 
             <div class="ct-info">
-                <small>Berat Total</small>
+                <small>{{ __('shipments.total_weight') }}</small>
                 <strong>{{ $shipment->total_weight_kg ?? '0' }} kg</strong>
             </div>
 
             <div class="ct-info">
-                <small>Volume Total</small>
-                <strong>{{ $shipment->total_volume_m3 ?? '0' }} m³</strong>
+                <small>{{ __('shipments.total_volume') }}</small>
+                <strong>{{ $shipment->total_volume_m3 ?? '0' }} m3</strong>
             </div>
 
             <div class="ct-info">
-                <small>Dibuat Oleh</small>
+                <small>{{ __('shipments.created_by') }}</small>
                 <strong>{{ $shipment->creator->name ?? '-' }}</strong>
             </div>
         </div>
@@ -584,48 +621,48 @@
     {{-- SCHEDULE --}}
     <section class="ct-panel">
         <div class="ct-panel-heading">
-            <h3>Jadwal Pengiriman</h3>
-            <span>Shipment Schedule</span>
+            <h3>{{ __('shipments.schedule_title') }}</h3>
+            <span>{{ __('shipments.schedule_title') }}</span>
         </div>
 
         <div class="ct-schedule">
             <div class="ct-schedule-item">
-                <small>Jadwal Keberangkatan</small>
+                <small>{{ __('shipments.departure_schedule') }}</small>
                 <strong>
                     {{ optional($shipment->expected_departure_at)->format('d M Y H:i') ?? '-' }}
                 </strong>
             </div>
 
             <div class="ct-schedule-item">
-                <small>Jadwal Kedatangan</small>
+                <small>{{ __('shipments.arrival_schedule') }}</small>
                 <strong>
                     {{ optional($shipment->expected_arrival_at)->format('d M Y H:i') ?? '-' }}
                 </strong>
             </div>
 
             <div class="ct-schedule-item">
-                <small>Estimasi Kedatangan Terbaru</small>
+                <small>{{ __('shipments.latest_estimated_arrival') }}</small>
                 <strong>
                     {{ optional($shipment->estimated_arrival_at)->format('d M Y H:i') ?? '-' }}
                 </strong>
             </div>
 
             <div class="ct-schedule-item">
-                <small>Keberangkatan Aktual</small>
+                <small>{{ __('shipments.actual_departure') }}</small>
                 <strong>
                     {{ optional($shipment->actual_departure_at)->format('d M Y H:i') ?? '-' }}
                 </strong>
             </div>
 
             <div class="ct-schedule-item">
-                <small>Kedatangan Aktual</small>
+                <small>{{ __('shipments.actual_arrival') }}</small>
                 <strong>
                     {{ optional($shipment->actual_arrival_at)->format('d M Y H:i') ?? '-' }}
                 </strong>
             </div>
 
             <div class="ct-schedule-item">
-                <small>Terakhir Diperbarui</small>
+                <small>{{ __('shipments.last_updated') }}</small>
                 <strong>
                     {{ optional($shipment->updated_at)->format('d M Y H:i') ?? '-' }}
                 </strong>
@@ -636,19 +673,19 @@
     {{-- CARGO ITEMS --}}
     <section class="ct-panel">
         <div class="ct-panel-heading">
-            <h3>Daftar Barang Cargo</h3>
-            <span>Cargo Items</span>
+            <h3>{{ __('shipments.items_title') }}</h3>
+            <span>{{ __('shipments.items_subtitle') }}</span>
         </div>
 
         <div class="ct-table-wrap">
             <table class="ct-table">
                 <thead>
                     <tr>
-                        <th>Nama Barang</th>
-                        <th>Deskripsi</th>
-                        <th>Jumlah</th>
-                        <th>Berat / Unit</th>
-                        <th>Volume / Unit</th>
+                        <th>{{ __('shipments.item_name') }}</th>
+                        <th>{{ __('shipments.item_description') }}</th>
+                        <th>{{ __('shipments.quantity') }}</th>
+                        <th>{{ __('shipments.weight_per_unit') }}</th>
+                        <th>{{ __('shipments.volume_per_unit') }}</th>
                     </tr>
                 </thead>
 
@@ -659,12 +696,12 @@
                             <td>{{ $item->description ?? '-' }}</td>
                             <td>{{ $item->quantity }}</td>
                             <td>{{ $item->unit_weight_kg ?? '0' }} kg</td>
-                            <td>{{ $item->unit_volume_m3 ?? '0' }} m³</td>
+                            <td>{{ $item->unit_volume_m3 ?? '0' }} m3</td>
                         </tr>
                     @empty
                         <tr>
                             <td colspan="5" class="ct-empty">
-                                Belum ada rincian barang cargo.
+                                {{ __('shipments.no_items') }}
                             </td>
                         </tr>
                     @endforelse
@@ -676,8 +713,8 @@
     {{-- TRACKING --}}
     <section class="ct-panel">
         <div class="ct-panel-heading">
-            <h3>Riwayat Tracking</h3>
-            <span>Shipment Activity</span>
+            <h3>{{ __('shipments.tracking_title') }}</h3>
+            <span>{{ __('shipments.tracking_subtitle') }}</span>
         </div>
 
         @if (session('success'))
@@ -688,7 +725,7 @@
 
         @if ($errors->any())
             <div style="margin: 14px 0; padding: 12px 15px; border: 1px solid #fecaca; border-radius: 9px; background: #fef2f2; color: #991b1b;">
-                <strong>Periksa kembali data tracking:</strong>
+                <strong>{{ __('shipments.tracking_error') }}</strong>
                 <ul style="margin: 7px 0 0 18px;">
                     @foreach ($errors->all() as $error)
                         <li>{{ $error }}</li>
@@ -699,33 +736,33 @@
 
         @if (in_array(auth()->user()->role, ['admin', 'operator'], true))
             <form method="POST" action="{{ route('shipments.tracking.store', $shipment) }}"
-                  style="display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:12px; margin:18px 0 22px; padding:16px; border:1px solid #dbe7f5; border-radius:12px; background:#f8fbff;">
+                  style="display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:12px; margin:18px 0 22px; padding:16px; border:1px solid #C9E3D3; border-radius:12px; background:#F7FAF8;">
                 @csrf
                 <div>
-                    <label for="event_type" style="display:block; margin-bottom:6px; font-size:12px; font-weight:700;">Jenis Aktivitas</label>
+                    <label for="event_type" style="display:block; margin-bottom:6px; font-size:12px; font-weight:700;">{{ __('shipments.event_type') }}</label>
                     <select id="event_type" name="event_type" required style="width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:7px;">
-                        <option value="BOOKING">Konfirmasi Booking</option>
-                        <option value="PICKUP">Barang Dijemput</option>
-                        <option value="DEPARTURE">Keberangkatan</option>
-                        <option value="ARRIVAL">Tiba di Lokasi</option>
-                        <option value="DELIVERY">Pengantaran</option>
-                        <option value="INSPECTION">Pemeriksaan</option>
+                        <option value="BOOKING">{{ __('shipments.events.BOOKING') }}</option>
+                        <option value="PICKUP">{{ __('shipments.events.PICKUP') }}</option>
+                        <option value="DEPARTURE">{{ __('shipments.events.DEPARTURE') }}</option>
+                        <option value="ARRIVAL">{{ __('shipments.events.ARRIVAL') }}</option>
+                        <option value="DELIVERY">{{ __('shipments.events.DELIVERY') }}</option>
+                        <option value="INSPECTION">{{ __('shipments.events.INSPECTION') }}</option>
                     </select>
                 </div>
                 <div>
-                    <label for="event_at" style="display:block; margin-bottom:6px; font-size:12px; font-weight:700;">Waktu Aktivitas</label>
+                    <label for="event_at" style="display:block; margin-bottom:6px; font-size:12px; font-weight:700;">{{ __('shipments.event_time') }}</label>
                     <input id="event_at" type="datetime-local" name="event_at" value="{{ old('event_at', now()->format('Y-m-d\TH:i')) }}" required style="width:100%; padding:9px; border:1px solid #cbd5e1; border-radius:7px;">
                 </div>
                 <div>
-                    <label for="location_name" style="display:block; margin-bottom:6px; font-size:12px; font-weight:700;">Lokasi</label>
-                    <input id="location_name" type="text" name="location_name" value="{{ old('location_name') }}" maxlength="150" placeholder="Contoh: Gudang Medan" style="width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:7px;">
+                    <label for="location_name" style="display:block; margin-bottom:6px; font-size:12px; font-weight:700;">{{ __('shipments.location') }}</label>
+                    <input id="location_name" type="text" name="location_name" value="{{ old('location_name') }}" maxlength="150" placeholder="{{ __('shipments.location_placeholder') }}" style="width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:7px;">
                 </div>
                 <div style="grid-column:1/-1;">
-                    <label for="tracking_description" style="display:block; margin-bottom:6px; font-size:12px; font-weight:700;">Keterangan</label>
-                    <textarea id="tracking_description" name="description" rows="2" maxlength="2000" placeholder="Tambahkan informasi perjalanan barang..." style="width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:7px; resize:vertical;">{{ old('description') }}</textarea>
+                    <label for="tracking_description" style="display:block; margin-bottom:6px; font-size:12px; font-weight:700;">{{ __('shipments.event_description') }}</label>
+                    <textarea id="tracking_description" name="description" rows="2" maxlength="2000" placeholder="{{ __('shipments.description_placeholder') }}" style="width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:7px; resize:vertical;">{{ old('description') }}</textarea>
                 </div>
                 <div style="grid-column:1/-1;">
-                    <button type="submit" style="padding:10px 17px; border:0; border-radius:8px; background:#1556a8; color:white; font-weight:700; cursor:pointer;">Simpan Pembaruan Tracking</button>
+                    <button type="submit" style="padding:10px 17px; border:0; border-radius:8px; background:#287A57; color:white; font-weight:700; cursor:pointer;">{{ __('shipments.save_tracking') }}</button>
                 </div>
             </form>
         @endif
@@ -735,16 +772,16 @@
                 @foreach ($shipment->trackingEvents->sortBy('event_at') as $event)
                     <div class="ct-timeline-item">
                         <strong>
-                            {{ $event->event_type ?? 'Aktivitas Pengiriman' }}
+                            {{ \Illuminate\Support\Facades\Lang::has('shipments.events.' . ($event->event_type ?? '')) ? __('shipments.events.' . $event->event_type) : __('shipments.default_activity') }}
                         </strong>
 
                         <p>
-                            Status:
-                            {{ str_replace('_', ' ', $event->status ?? '-') }}
+                            {{ __('shipments.tracking_status') }}:
+                            {{ \Illuminate\Support\Facades\Lang::has('shipments.statuses.' . ($event->status ?? '')) ? __('shipments.statuses.' . $event->status) : str_replace('_', ' ', $event->status ?? '-') }}
                         </p>
 
                         <p>
-                            Lokasi: {{ $event->location_name ?? '-' }}
+                            {{ __('shipments.location') }}: {{ $event->location_name ?? '-' }}
                         </p>
 
                         @if ($event->description)
@@ -760,7 +797,7 @@
         @else
             <div class="ct-footer-note">
                 <strong>JEK:</strong>
-                Belum ada riwayat tracking untuk pengiriman ini.
+                {{ __('shipments.no_tracking') }}
             </div>
         @endif
     </section>
@@ -768,19 +805,26 @@
     {{-- EXCEPTIONS --}}
     <section class="ct-panel">
         <div class="ct-panel-heading">
-            <h3>Informasi Kendala Pengiriman</h3>
-            <span>Shipment Exceptions</span>
+            <div>
+                <h3>{{ __('shipments.exceptions_title') }}</h3>
+                <span>{{ __('shipments.exceptions_subtitle') }}</span>
+            </div>
+            @if (in_array(auth()->user()->role, ['admin', 'operator'], true))
+                <a href="{{ route('exceptions.index', ['shipment_id' => $shipment->id]) }}" class="ct-back" style="min-height:34px; padding:6px 12px;">
+                    + {{ __('shipments.report_exception') }}
+                </a>
+            @endif
         </div>
 
         <div class="ct-table-wrap">
             <table class="ct-table">
                 <thead>
                     <tr>
-                        <th>Kode Kendala</th>
-                        <th>Judul</th>
-                        <th>Tingkat</th>
-                        <th>Status</th>
-                        <th>Tanggal</th>
+                        <th>{{ __('shipments.exception_code') }}</th>
+                        <th>{{ __('shipments.exception_title') }}</th>
+                        <th>{{ __('shipments.severity') }}</th>
+                        <th>{{ __('exceptions.columns.status') }}</th>
+                        <th>{{ __('shipments.date') }}</th>
                     </tr>
                 </thead>
 
@@ -794,10 +838,10 @@
                                     {{ $exception->description ?? '-' }}
                                 </div>
                             </td>
-                            <td>{{ $exception->severity }}</td>
+                            <td>{{ \Illuminate\Support\Facades\Lang::has('exceptions.severities.' . $exception->severity) ? __('exceptions.severities.' . $exception->severity) : $exception->severity }}</td>
                             <td>
                                 <span class="ct-exception">
-                                    {{ $exception->status }}
+                                    {{ \Illuminate\Support\Facades\Lang::has('exceptions.statuses.' . $exception->status) ? __('exceptions.statuses.' . $exception->status) : $exception->status }}
                                 </span>
                             </td>
                             <td>
@@ -807,7 +851,7 @@
                     @empty
                         <tr>
                             <td colspan="5" class="ct-empty">
-                                Tidak ada kendala pengiriman yang tercatat.
+                                {{ __('shipments.no_exceptions') }}
                             </td>
                         </tr>
                     @endforelse
@@ -818,7 +862,7 @@
 
     <div class="ct-footer-note">
         <strong>CargoTrace</strong>
-        <span>Track • Manage • Deliver — Informasi pengiriman dalam satu sistem.</span>
+        <span>{{ __('shipments.footer_tagline') }}</span>
     </div>
 
 </div>

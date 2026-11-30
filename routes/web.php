@@ -106,6 +106,11 @@ Route::middleware(['auth', 'active'])->group(function () {
         ->middleware('role:admin,operator,customer')
         ->name('exceptions.index');
 
+    // Mencatat exception baru oleh admin atau operator.
+    Route::post('/exceptions', [ShipmentExceptionController::class, 'store'])
+        ->middleware('role:admin,operator')
+        ->name('exceptions.store');
+
     // Penugasan exception hanya untuk admin.
     Route::patch('/exceptions/{exception}/assign', [ShipmentExceptionController::class, 'assign'])
         ->middleware('role:admin')

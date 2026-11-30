@@ -45,10 +45,10 @@ class TrackingEventController extends Controller
             'location_name' => ['nullable', 'string', 'max:150'],
             'description' => ['nullable', 'string', 'max:2000'],
         ], [
-            'event_type.required' => 'Jenis aktivitas wajib dipilih.',
-            'event_type.in' => 'Jenis aktivitas tracking tidak valid.',
-            'event_at.required' => 'Waktu aktivitas wajib diisi.',
-            'event_at.date' => 'Format waktu aktivitas tidak valid.',
+            'event_type.required' => __('shipments.errors.event_required'),
+            'event_type.in' => __('shipments.errors.event_invalid'),
+            'event_at.required' => __('shipments.errors.event_time_required'),
+            'event_at.date' => __('shipments.errors.event_time_invalid'),
         ]);
 
         DB::transaction(function () use (
@@ -80,14 +80,14 @@ class TrackingEventController extends Controller
 
             if ($lastEvent && $eventAt->lt($lastEvent->event_at)) {
                 throw ValidationException::withMessages([
-                    'event_at' => 'Waktu aktivitas tidak boleh lebih awal dari riwayat tracking sebelumnya.',
+                    'event_at' => __('shipments.errors.event_time_order'),
                 ]);
             }
 
             // Status akhir tidak boleh diperbarui melalui tracking biasa.
             if (in_array($currentStatus, ['DELIVERED', 'CANCELLED'], true)) {
                 throw ValidationException::withMessages([
-                    'event_type' => 'Shipment sudah berstatus akhir dan tidak dapat diperbarui melalui tracking biasa.',
+                    'event_type' => __('shipments.errors.terminal_status'),
                 ]);
             }
 
@@ -135,7 +135,10 @@ class TrackingEventController extends Controller
 
             if ($resolvedStatus === null) {
                 throw ValidationException::withMessages([
-                    'event_type' => "Aktivitas {$eventType} tidak dapat dilakukan ketika status shipment adalah {$currentStatus}.",
+                    'event_type' => __('shipments.errors.invalid_transition', [
+                        'activity' => $eventType,
+                        'status' => $currentStatus,
+                    ]),
                 ]);
             }
 
@@ -221,6 +224,6 @@ class TrackingEventController extends Controller
 
         return redirect()
             ->route('shipments.show', $shipment)
-            ->with('success', 'Pembaruan tracking berhasil disimpan.');
+            ->with('success', __('shipments.success.tracking_updated'));
     }
 }

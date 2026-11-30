@@ -21,8 +21,12 @@ return [
     'types' => [
         'SHIPMENT_CREATED_TITLE' => 'Pengiriman baru dibuat',
         'SHIPMENT_CREATED_MESSAGE' => 'Pengiriman :shipment_number telah dibuat.',
+        'SHIPMENT_CREATED_ADMIN_TITLE' => 'Pengiriman baru dibuat untuk pelanggan',
+        'SHIPMENT_CREATED_ADMIN_MESSAGE' => 'Pengiriman :shipment_number telah dibuat untuk pelanggan :customer_name.',
         'EXCEPTION_ASSIGNED_TITLE' => 'Masalah pengiriman ditugaskan',
         'EXCEPTION_ASSIGNED_MESSAGE' => 'Anda ditugaskan menangani masalah :exception_code pada pengiriman :shipment_number.',
+        'EXCEPTION_CREATED_TITLE' => 'Kendala pengiriman dilaporkan',
+        'EXCEPTION_CREATED_MESSAGE' => 'Kendala :exception_code dicatat pada pengiriman :shipment_number.',
         'EXCEPTION_RESOLVED_TITLE' => 'Masalah pengiriman telah diselesaikan',
         'EXCEPTION_RESOLVED_MESSAGE' => 'Masalah pada pengiriman :shipment_number telah diselesaikan.',
         'SHIPMENT_STATUS_TITLE' => 'Status pengiriman diperbarui',

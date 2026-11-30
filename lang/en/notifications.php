@@ -25,6 +25,8 @@ return [
         'SHIPMENT_CREATED_ADMIN_MESSAGE' => 'Shipment :shipment_number has been created for customer :customer_name.',
         'EXCEPTION_ASSIGNED_TITLE' => 'Shipment exception assigned',
         'EXCEPTION_ASSIGNED_MESSAGE' => 'You have been assigned to handle exception :exception_code for shipment :shipment_number.',
+        'EXCEPTION_CREATED_TITLE' => 'Shipment exception reported',
+        'EXCEPTION_CREATED_MESSAGE' => 'Exception :exception_code has been recorded for shipment :shipment_number.',
         'EXCEPTION_RESOLVED_TITLE' => 'Shipment exception resolved',
         'EXCEPTION_RESOLVED_MESSAGE' => 'The issue for shipment :shipment_number has been resolved.',
         'SHIPMENT_STATUS_TITLE' => 'Shipment status updated',

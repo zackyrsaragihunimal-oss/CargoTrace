@@ -1,12 +1,22 @@
 
 @extends('layouts.app')
 
-@section('header', 'Shipment Management')
+@section('header', __('shipments.page_title'))
 
 @section('sidebar-menu')
     <a href="{{ route('shipments.index') }}"
        class="{{ request()->routeIs('shipments.*') ? 'active' : '' }}">
-        Shipments
+        {{ __('shipments.menu') }}
+    </a>
+    @if (in_array(auth()->user()->role, ['admin', 'operator'], true))
+        <a href="{{ route('shipments.create') }}"
+           class="{{ request()->routeIs('shipments.create') ? 'active' : '' }}">
+            {{ __('app.create_shipment') }}
+        </a>
+    @endif
+    <a href="{{ route('exceptions.index') }}"
+       class="{{ request()->routeIs('exceptions.*') ? 'active' : '' }}">
+        {{ __('app.exceptions') }}
     </a>
 @endsection
 
@@ -78,25 +88,31 @@
 
     .shipment-filters input:focus,
     .shipment-filters select:focus {
-        border-color: #2563eb;
-        box-shadow: 0 0 0 3px rgba(37, 99, 235, .09);
+        border-color: #287A57;
+        box-shadow: 0 0 0 3px rgba(40, 122, 87, .12);
     }
 
-    .shipment-filters button {
+    .shipment-filters button,
+    .shipment-create-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
         min-height: 41px;
         padding: 10px 19px;
         border: 0;
         border-radius: 8px;
-        background: #2563eb;
+        background: #287A57;
         color: #fff;
         font-size: 12px;
         font-weight: 700;
+        text-decoration: none;
         cursor: pointer;
         transition: background .2s ease;
     }
 
-    .shipment-filters button:hover {
-        background: #1d4ed8;
+    .shipment-filters button:hover,
+    .shipment-create-btn:hover {
+        background: #1D6245;
     }
 
     .shipment-filters a {
@@ -162,7 +178,7 @@
     }
 
     .shipment-number {
-        color: #2563eb;
+        color: #287A57;
         font-weight: 750;
         text-decoration: none;
     }
@@ -172,7 +188,7 @@
     }
 
     .shipment-route {
-        color: #243b53;
+        color: #142B45;
         font-weight: 700;
     }
 
@@ -187,10 +203,10 @@
     .shipment-status {
         display: inline-block;
         padding: 5px 9px;
-        border: 1px solid #dbeafe;
+        border: 1px solid #C9E3D3;
         border-radius: 20px;
-        background: #eff6ff;
-        color: #1d4ed8;
+        background: #E8F3EC;
+        color: #1D6245;
         font-size: 10px;
         font-weight: 750;
         white-space: nowrap;
@@ -253,8 +269,14 @@
 
     <div class="shipment-heading">
         <div>
-            <h2>Daftar Pengiriman</h2>
-            <p>Kelola dan pantau seluruh informasi pengiriman CargoTrace.</p>
+            <h2>{{ __('shipments.list_title') }}</h2>
+            <p>{{ __('shipments.list_description') }}</p>
+        </div>
+        @if (in_array(auth()->user()->role, ['admin', 'operator'], true))
+            <a href="{{ route('shipments.create') }}" class="shipment-create-btn">
+                + {{ __('shipments.create_button') }}
+            </a>
+        @endif
         </div>
     </div>
 
@@ -267,12 +289,12 @@
             <input
                 type="text"
                 name="search"
-                placeholder="Cari nomor shipment atau jenis cargo..."
+                placeholder="{{ __("shipments.search_placeholder") }}"
                 value="{{ $search }}"
             >
 
             <select name="status">
-                <option value="">Semua Status</option>
+                <option value="">{{ __("shipments.all_statuses") }}</option>
                 @foreach ([
                     'CREATED',
                     'BOOKED',
@@ -285,15 +307,30 @@
                 ] as $shipmentStatus)
                     <option value="{{ $shipmentStatus }}"
                         {{ $status === $shipmentStatus ? 'selected' : '' }}>
-                        {{ str_replace('_', ' ', $shipmentStatus) }}
+                        {{ __("shipments.statuses." . $shipmentStatus) }}
                     </option>
                 @endforeach
             </select>
 
-            <button type="submit">Cari</button>
+            <select name="carrier_id">
+                <option value="">{{ __('shipments.all_carriers') }}</option>
+                @foreach ($carriers ?? [] as $carrier)
+                    <option value="{{ $carrier->id }}"
+                        {{ (string) ($carrierId ?? '') === (string) $carrier->id ? 'selected' : '' }}>
+                        {{ $carrier->name }}
+                    </option>
+                @endforeach
+            </select>
+
+            <label style="display:inline-flex; align-items:center; gap:6px; font-size:12px; color:#334B40; font-weight:600;">
+                <input type="checkbox" name="delayed" value="1" {{ !empty($delayedOnly) ? 'checked' : '' }} style="min-height:auto; width:auto; flex:none;">
+                {{ __('shipments.delayed_only') }}
+            </label>
+
+            <button type="submit">{{ __("shipments.search") }}</button>
 
             @if ($search || $status)
-                <a href="{{ route('shipments.index') }}">Reset</a>
+                <a href="{{ route('shipments.index') }}">{{ __("shipments.reset") }}</a>
             @endif
 
         </form>
@@ -303,13 +340,13 @@
             <table class="shipment-table">
                 <thead>
                     <tr>
-                        <th>Shipment</th>
-                        <th>Customer</th>
-                        <th>Rute Pengiriman</th>
-                        <th>Jenis Cargo</th>
-                        <th>Carrier</th>
-                        <th>Estimasi Tiba</th>
-                        <th>Status</th>
+                        <th>{{ __("shipments.columns.shipment") }}</th>
+                        <th>{{ __("shipments.columns.customer") }}</th>
+                        <th>{{ __("shipments.columns.route") }}</th>
+                        <th>{{ __("shipments.columns.cargo_type") }}</th>
+                        <th>{{ __("shipments.columns.carrier") }}</th>
+                        <th>{{ __("shipments.columns.estimated_arrival") }}</th>
+                        <th>{{ __("shipments.columns.status") }}</th>
                     </tr>
                 </thead>
 
@@ -327,7 +364,7 @@
                             </td>
 
                             <td>
-                                {{ $shipment->customer->name ?? 'Tidak tersedia' }}
+                                {{ $shipment->customer->name ?? __('shipments.unavailable') }}
                             </td>
 
                             <td>
@@ -338,7 +375,7 @@
                                 </span>
                                 <span class="shipment-muted">
                                     {{ $shipment->originLocation->country ?? '-' }}
-                                    ke
+                                    {{ __("shipments.route_to") }}
                                     {{ $shipment->destinationLocation->country ?? '-' }}
                                 </span>
                             </td>
@@ -353,7 +390,7 @@
 
                             <td>
                                 <span class="shipment-status">
-                                    {{ str_replace('_', ' ', $shipment->current_status) }}
+                                    {{ __("shipments.statuses." . $shipment->current_status) }}
                                 </span>
                             </td>
                         </tr>
@@ -362,9 +399,9 @@
                         <tr>
                             <td colspan="7">
                                 <div class="shipment-empty">
-                                    <strong>Belum Ada Data Shipment</strong>
-                                    Belum ada pengiriman yang dapat ditampilkan.
-                                    Data akan muncul setelah shipment dibuat.
+                                    <strong>{{ __("shipments.empty_title") }}</strong>
+                                    {{ __('shipments.empty_description') }}
+                                    {{ __('shipments.empty_hint') }}
                                 </div>
                             </td>
                         </tr>

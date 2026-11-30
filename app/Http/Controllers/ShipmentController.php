@@ -9,7 +9,9 @@ use App\Models\Carrier;
 use App\Models\Location;
 use App\Services\AdminDashboardStatsService;
 use App\Services\AuditLogService;
+use App\Services\ExternalWeatherService;
 use App\Services\NotificationService;
+use App\Services\ShipmentMapService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
@@ -52,6 +54,17 @@ class ShipmentController extends Controller
             $shipments->where('current_status', $request->input('status'));
         }
 
+        // Filter berdasarkan carrier.
+        if ($request->filled('carrier_id')) {
+            $shipments->where('carrier_id', $request->integer('carrier_id'));
+        }
+
+        // Filter khusus shipment yang terlambat.
+        if ($request->boolean('delayed')) {
+            $shipments->whereNotIn('current_status', ['DELIVERED', 'CANCELLED'])
+                ->whereRaw('COALESCE(estimated_arrival_at, expected_arrival_at) < ?', [now()]);
+        }
+
         $shipments = $shipments
             ->latest()
             ->paginate(10)
@@ -59,8 +72,11 @@ class ShipmentController extends Controller
 
         return view('shipments.index', [
             'shipments' => $shipments,
+            'carriers' => Carrier::where('is_active', true)->orderBy('name')->get(['id', 'name']),
             'search' => $request->input('search'),
             'status' => $request->input('status'),
+            'carrierId' => $request->input('carrier_id'),
+            'delayedOnly' => $request->boolean('delayed'),
         ]);
     }
 
@@ -145,23 +161,30 @@ class ShipmentController extends Controller
                 'date',
                 'after:expected_departure_at',
             ],
+
+            'items' => ['nullable', 'array', 'max:20'],
+            'items.*.item_name' => ['required_with:items.*', 'string', 'max:150'],
+            'items.*.description' => ['nullable', 'string', 'max:500'],
+            'items.*.quantity' => ['nullable', 'integer', 'min:1'],
+            'items.*.unit_weight_kg' => ['nullable', 'numeric', 'min:0.001'],
+            'items.*.unit_volume_m3' => ['nullable', 'numeric', 'min:0.001'],
         ], [
-            'customer_id.required' => 'Customer wajib dipilih.',
-            'customer_id.exists' => 'Customer tidak valid atau tidak aktif.',
-            'carrier_id.required' => 'Carrier wajib dipilih.',
-            'carrier_id.exists' => 'Carrier tidak valid atau tidak aktif.',
-            'origin_location_id.required' => 'Lokasi asal wajib dipilih.',
-            'origin_location_id.exists' => 'Lokasi asal tidak valid atau tidak aktif.',
-            'destination_location_id.required' => 'Lokasi tujuan wajib dipilih.',
-            'destination_location_id.exists' => 'Lokasi tujuan tidak valid atau tidak aktif.',
-            'destination_location_id.different' => 'Lokasi tujuan harus berbeda dari lokasi asal.',
-            'cargo_type.required' => 'Jenis cargo wajib diisi.',
-            'cargo_type.max' => 'Jenis cargo maksimal 100 karakter.',
-            'total_weight_kg.min' => 'Berat cargo harus lebih dari 0.',
-            'total_volume_m3.min' => 'Volume cargo harus lebih dari 0.',
-            'expected_departure_at.required' => 'Jadwal keberangkatan wajib diisi.',
-            'expected_arrival_at.required' => 'Jadwal kedatangan wajib diisi.',
-            'expected_arrival_at.after' => 'Jadwal kedatangan harus setelah jadwal keberangkatan.',
+            'customer_id.required' => __('shipments.validation.customer_required'),
+            'customer_id.exists' => __('shipments.validation.customer_exists'),
+            'carrier_id.required' => __('shipments.validation.carrier_required'),
+            'carrier_id.exists' => __('shipments.validation.carrier_exists'),
+            'origin_location_id.required' => __('shipments.validation.origin_required'),
+            'origin_location_id.exists' => __('shipments.validation.origin_exists'),
+            'destination_location_id.required' => __('shipments.validation.destination_required'),
+            'destination_location_id.exists' => __('shipments.validation.destination_exists'),
+            'destination_location_id.different' => __('shipments.validation.destination_different'),
+            'cargo_type.required' => __('shipments.validation.cargo_required'),
+            'cargo_type.max' => __('shipments.validation.cargo_max'),
+            'total_weight_kg.min' => __('shipments.validation.weight_min'),
+            'total_volume_m3.min' => __('shipments.validation.volume_min'),
+            'expected_departure_at.required' => __('shipments.validation.departure_required'),
+            'expected_arrival_at.required' => __('shipments.validation.arrival_required'),
+            'expected_arrival_at.after' => __('shipments.validation.arrival_after'),
         ]);
 
         // Membuat nomor shipment otomatis dan memastikan nomor unik.
@@ -188,6 +211,22 @@ class ShipmentController extends Controller
                 'created_by' => $request->user()->id,
                 'updated_by' => $request->user()->id,
             ]);
+
+            foreach ($validated['items'] ?? [] as $item) {
+                $itemName = trim((string) ($item['item_name'] ?? ''));
+
+                if ($itemName === '') {
+                    continue;
+                }
+
+                $shipment->items()->create([
+                    'item_name' => $itemName,
+                    'description' => $item['description'] ?? null,
+                    'quantity' => (int) ($item['quantity'] ?? 1),
+                    'unit_weight_kg' => $item['unit_weight_kg'] ?? null,
+                    'unit_volume_m3' => $item['unit_volume_m3'] ?? null,
+                ]);
+            }
 
             $auditLogService->record(
                 $request,
@@ -242,13 +281,18 @@ class ShipmentController extends Controller
 
         return redirect()
             ->route('shipments.index')
-            ->with('success', 'Shipment berhasil ditambahkan dengan nomor ' . $shipmentNumber . '.');
+            ->with('success', __('shipments.success.created', ['number' => $shipmentNumber]));
     }
 
     /**
      * Menampilkan detail satu shipment.
      */
-    public function show(Request $request, Shipment $shipment): View
+    public function show(
+        Request $request,
+        Shipment $shipment,
+        ShipmentMapService $shipmentMapService,
+        ExternalWeatherService $externalWeatherService
+    ): View
     {
         $user = $request->user();
 
@@ -257,7 +301,7 @@ class ShipmentController extends Controller
             $user->role === 'customer' &&
             $shipment->customer_id !== $user->id
         ) {
-            abort(403, 'Anda tidak memiliki akses ke shipment ini.');
+            abort(403, __('shipments.errors.forbidden'));
         }
 
         // Mengambil informasi shipment beserta relasinya.
@@ -269,12 +313,24 @@ class ShipmentController extends Controller
             'creator',
             'updater',
             'items',
-            'trackingEvents',
+            'trackingEvents.location',
             'exceptions',
         ]);
 
+        $weather = $externalWeatherService->getConditionsForCoordinates(
+            $shipment->destinationLocation?->latitude !== null
+                ? (float) $shipment->destinationLocation->latitude
+                : null,
+            $shipment->destinationLocation?->longitude !== null
+                ? (float) $shipment->destinationLocation->longitude
+                : null,
+            $shipment->destinationLocation?->city
+        );
+
         return view('shipments.show', [
             'shipment' => $shipment,
+            'mapData' => $shipmentMapService->buildOne($shipment),
+            'weather' => $weather,
         ]);
     }
 }

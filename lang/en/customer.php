@@ -30,12 +30,7 @@ return [
     'notifications' => 'Notifications',
     'shipment_exceptions' => 'Shipment Exceptions',
     'shipment_label' => 'Shipment',
-    'dashboard' => 'Customer Dashboard',
-    'overview' => 'Overview',
-    'my_shipments' => 'My Shipments',
-    'notifications' => 'Notifications',
-    'shipment_exceptions' => 'Shipment Exceptions',
-    'shipment_label' => 'Shipment',
+    'map_title' => 'My Shipping Route Map',
     'statuses' => [
         'CREATED' => 'CREATED',
         'BOOKED' => 'BOOKED',

@@ -40,4 +40,12 @@ return [
     'live_connected' => 'Live updates connected',
     'live_unavailable' => 'Live updates unavailable',
     'updated' => 'Updated',
+    'create_shipment' => 'Create Shipment',
+    'forbidden' => 'You do not have permission to access this page.',
+    'unknown_role' => 'User role is not recognized.',
+    'roles' => [
+        'admin' => 'Administrator',
+        'operator' => 'Operator',
+        'customer' => 'Customer',
+    ],
 ];

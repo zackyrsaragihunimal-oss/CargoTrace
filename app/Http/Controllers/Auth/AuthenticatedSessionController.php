@@ -29,7 +29,7 @@ class AuthenticatedSessionController extends Controller
 
         if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
             throw ValidationException::withMessages([
-                'email' => 'Terlalu banyak percobaan login. Silakan coba lagi beberapa saat.',
+                'email' => __('auth.login_too_many'),
             ]);
         }
 
@@ -37,7 +37,7 @@ class AuthenticatedSessionController extends Controller
             RateLimiter::hit($throttleKey, 60);
 
             throw ValidationException::withMessages([
-                'email' => 'Email atau password tidak sesuai.',
+                'email' => __('auth.failed'),
             ]);
         }
 
@@ -48,7 +48,7 @@ class AuthenticatedSessionController extends Controller
             RateLimiter::clear($throttleKey);
 
             throw ValidationException::withMessages([
-                'email' => 'Akun Anda sedang dinonaktifkan. Hubungi administrator.',
+                'email' => __('auth.inactive'),
             ]);
         }
 

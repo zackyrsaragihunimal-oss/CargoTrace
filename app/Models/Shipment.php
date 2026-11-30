@@ -28,6 +28,8 @@ class Shipment extends Model
         'current_status',
         'created_by',
         'updated_by',
+        'current_lat',
+        'current_lng',
     ];
 
     /**

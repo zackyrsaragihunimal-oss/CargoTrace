@@ -40,4 +40,12 @@ return [
     'live_connected' => 'Pembaruan langsung terhubung',
     'live_unavailable' => 'Pembaruan langsung tidak tersedia',
     'updated' => 'Diperbarui',
+    'create_shipment' => 'Buat Pengiriman',
+    'forbidden' => 'Anda tidak memiliki izin untuk mengakses halaman ini.',
+    'unknown_role' => 'Role pengguna tidak dikenali.',
+    'roles' => [
+        'admin' => 'Administrator',
+        'operator' => 'Operator',
+        'customer' => 'Pelanggan',
+    ],
 ];

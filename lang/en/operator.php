@@ -42,13 +42,18 @@ return [
     ],
 
     'actions' => [
+        'create_shipment' => 'Create Shipment',
         'view_shipments' => 'View Shipments',
         'manage_exceptions' => 'Manage Exceptions',
         'view_notifications' => 'View Notifications',
     ],
+    'map_title' => 'Shipping Map for My Operations',
 
     'severity' => [
+        'low' => 'Low',
         'medium' => 'Medium',
+        'high' => 'High',
+        'critical' => 'Critical',
     ],
 
     'exception_status' => [

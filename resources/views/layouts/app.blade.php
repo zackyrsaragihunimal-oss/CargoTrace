@@ -71,6 +71,8 @@
                 aria-controls="appSidebar"
                 aria-expanded="true"
                 title="{{ __('app.toggle_sidebar') }}"
+                data-show-label="{{ __('app.show_sidebar') }}"
+                data-hide-label="{{ __('app.hide_sidebar') }}"
             >
                 <span aria-hidden="true">&#9776;</span>
             </button>
@@ -89,7 +91,7 @@
                                 type="submit"
                                 aria-label="{{ $locale === 'id' ? __('app.indonesian') : __('app.english') }}"
                                 @if (app()->getLocale() === $locale) aria-current="true" @endif
-                                style="min-width:36px; padding:6px 9px; border:0; border-radius:6px; cursor:pointer; font-size:11px; font-weight:800; background:{{ app()->getLocale() === $locale ? '#1556a8' : 'transparent' }}; color:{{ app()->getLocale() === $locale ? '#fff' : '#526477' }};"
+                                style="min-width:36px; padding:6px 9px; border:0; border-radius:6px; cursor:pointer; font-size:11px; font-weight:800; background:{{ app()->getLocale() === $locale ? '#287A57' : 'transparent' }}; color:{{ app()->getLocale() === $locale ? '#fff' : '#526477' }};"
                             >{{ $label }}</button>
                         </form>
                     @endforeach
@@ -97,7 +99,7 @@
 
                 <div class="user-info">
                     <strong>{{ auth()->user()->name }}</strong>
-                    {{ ucfirst(auth()->user()->role) }}
+                    {{ __('app.roles.' . auth()->user()->role) }}
                 </div>
             </div>
         </header>

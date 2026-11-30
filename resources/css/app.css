@@ -280,7 +280,7 @@ a {
 .sidebar-toggle:focus-visible,
 .btn-logout:focus-visible,
 .menu a:focus-visible {
-    outline: 3px solid rgba(37, 99, 235, 0.25);
+    outline: 3px solid rgba(40, 122, 87, 0.25);
     outline-offset: 2px;
 }
 
@@ -467,5 +467,312 @@ a {
         transition-duration: 0.01ms !important;
         animation-duration: 0.01ms !important;
         animation-iteration-count: 1 !important;
+    }
+}
+
+/* =========================================
+   INDONESIA NATIONAL MAP & JEK ASSISTANT
+========================================= */
+
+.ct-map-card {
+    margin-bottom: 20px;
+    padding: 18px;
+    border: 1px solid var(--ct-border);
+    border-radius: var(--ct-radius-md);
+    background: var(--ct-surface);
+    box-shadow: var(--ct-shadow-sm);
+}
+
+.ct-map-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 14px;
+}
+
+.ct-map-header h3 {
+    margin: 0 0 4px;
+    color: var(--ct-navy);
+    font-size: 16px;
+    font-weight: 800;
+}
+
+.ct-map-header p {
+    margin: 0;
+    color: var(--ct-text-muted);
+    font-size: 11px;
+}
+
+.ct-map-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 10px;
+    border-radius: 20px;
+    font-size: 10px;
+    font-weight: 800;
+}
+
+.ct-map-badge-emerald {
+    border: 1px solid #C9E3D3;
+    background: var(--ct-primary-soft);
+    color: var(--ct-primary-dark);
+}
+
+.ct-map-canvas {
+    width: 100%;
+    min-height: 280px;
+    border: 1px solid var(--ct-border);
+    border-radius: 10px;
+    overflow: hidden;
+    background: #eef5f1;
+    z-index: 1;
+}
+
+.ct-map-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-top: 12px;
+    color: var(--ct-text-muted);
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.ct-map-legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.ct-dot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+}
+
+.ct-dot-origin { background: #142B45; }
+.ct-dot-event { background: #f59e0b; }
+.ct-dot-destination { background: #287A57; }
+
+.ct-map-empty {
+    padding: 28px 16px;
+    border: 1px dashed var(--ct-border-strong);
+    border-radius: 10px;
+    background: var(--ct-surface-soft);
+    color: var(--ct-text-muted);
+    font-size: 12px;
+    text-align: center;
+}
+
+.ct-map-disclaimer {
+    margin-top: 10px;
+    padding: 9px 12px;
+    border-radius: 8px;
+    background: var(--ct-surface-soft);
+    color: var(--ct-text-muted);
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+.ct-jek-assistant {
+    margin-bottom: 22px;
+    padding: 18px 20px;
+    border: 1px solid #C9E3D3;
+    border-radius: var(--ct-radius-lg);
+    background: linear-gradient(135deg, #FFFFFF 0%, #F3F8F5 100%);
+    box-shadow: var(--ct-shadow-sm);
+}
+
+.ct-jek-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 14px;
+}
+
+.ct-jek-identity {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex: 1;
+    min-width: 240px;
+}
+
+.ct-jek-avatar {
+    width: 60px;
+    height: 60px;
+    object-fit: contain;
+    border-radius: 12px;
+    background: var(--ct-primary-soft);
+    padding: 4px;
+    flex-shrink: 0;
+}
+
+.ct-jek-title-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-bottom: 5px;
+}
+
+.ct-jek-title-row strong {
+    color: var(--ct-navy);
+    font-size: 15px;
+    font-weight: 800;
+}
+
+.ct-jek-badge {
+    padding: 3px 8px;
+    border-radius: 20px;
+    background: var(--ct-navy);
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.ct-jek-badge-soft {
+    background: var(--ct-primary-soft);
+    color: var(--ct-primary-dark);
+}
+
+.ct-jek-greeting {
+    margin: 0;
+    color: var(--ct-text-muted);
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.ct-jek-mode-tabs {
+    display: inline-flex;
+    gap: 6px;
+    padding: 4px;
+    border: 1px solid var(--ct-border);
+    border-radius: 10px;
+    background: #fff;
+}
+
+.ct-jek-tab {
+    padding: 7px 12px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--ct-text-muted);
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.ct-jek-tab.is-active {
+    background: var(--ct-primary);
+    color: #fff;
+}
+
+.ct-jek-panel {
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--ct-border);
+}
+
+.ct-jek-qa-label {
+    margin-bottom: 8px;
+    color: var(--ct-navy);
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.ct-jek-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.ct-jek-chip {
+    padding: 7px 12px;
+    border: 1px solid var(--ct-border-strong);
+    border-radius: 20px;
+    background: #fff;
+    color: var(--ct-navy);
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background .15s ease, border-color .15s ease;
+}
+
+.ct-jek-chip:hover,
+.ct-jek-chip.is-selected {
+    border-color: var(--ct-primary);
+    background: var(--ct-primary-soft);
+    color: var(--ct-primary-dark);
+}
+
+.ct-jek-answer {
+    margin-top: 10px;
+    padding: 11px 14px;
+    border-left: 3px solid var(--ct-primary);
+    border-radius: 8px;
+    background: #fff;
+    color: var(--ct-text);
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.ct-jek-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.ct-jek-links a {
+    padding: 7px 12px;
+    border: 1px solid #C9E3D3;
+    border-radius: 8px;
+    background: var(--ct-primary-soft);
+    color: var(--ct-primary-dark);
+    font-size: 11px;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.ct-jek-links a:hover {
+    background: var(--ct-primary);
+    color: #fff;
+}
+
+.ct-jek-info-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.ct-jek-info-card {
+    padding: 13px;
+    border: 1px solid var(--ct-border);
+    border-radius: 10px;
+    background: #fff;
+}
+
+.ct-jek-info-card h4 {
+    margin: 0 0 6px;
+    color: var(--ct-navy);
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.ct-jek-info-card p {
+    margin: 0;
+    color: var(--ct-text-muted);
+    font-size: 11px;
+    line-height: 1.6;
+}
+
+@media (max-width: 820px) {
+    .ct-jek-info-grid {
+        grid-template-columns: 1fr;
     }
 }

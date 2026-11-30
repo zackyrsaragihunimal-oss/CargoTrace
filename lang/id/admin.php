@@ -71,6 +71,22 @@ return [
     'updated_prefix' => 'Diperbarui',
     'successfully_delivered_label' => 'Berhasil Dikirim',
     'delayed_shipments_label' => 'Pengiriman Terlambat',
+    'map_title' => 'Peta Rute Pengiriman Global',
+    'map_caption' => 'Ringkasan lokasi asal, tujuan, dan progres event pengiriman aktif',
+    'create_shipment' => 'Buat Pengiriman',
+    'create_shipment_desc' => 'Daftarkan pengiriman baru ke sistem',
+    'actions' => [
+        'SHIPMENT_CREATED' => 'Pengiriman Dibuat',
+        'TRACKING_EVENT_CREATED' => 'Pembaruan Pelacakan',
+        'EXCEPTION_CREATED' => 'Kendala Dicatat',
+        'EXCEPTION_ASSIGNED' => 'Kendala Ditugaskan',
+        'EXCEPTION_STATUS_UPDATED' => 'Status Kendala Diperbarui',
+    ],
+    'entities' => [
+        'Shipment' => 'Pengiriman',
+        'TrackingEvent' => 'Aktivitas Pelacakan',
+        'ShipmentException' => 'Kendala Pengiriman',
+    ],
     'statuses' => [
         'created' => 'Dibuat',
         'booked' => 'Dipesan',

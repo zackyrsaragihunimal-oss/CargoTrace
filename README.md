@@ -1,59 +1,87 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# CargoTrace — Shipment Visibility & Tracking Platform
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+CargoTrace is a full-stack logistics shipment visibility and tracking platform built with **Laravel 12**, **MariaDB / MySQL**, **Laravel Reverb**, **Laravel Sanctum**, **Leaflet.js + OpenStreetMap**, and **Vite**.
 
-## About Laravel
+It solves fragmented shipment monitoring by centralizing shipment lifecycles, chronological event tracking, deterministic departure delay & ETA recalculation, exception management, real-time notifications, bilingual support (Indonesian & English), and a REST API.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+---
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Key Features
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+- **Role-Based Access Control (RBAC)**:
+  - **Admin**: Platform-wide analytics dashboard with real-time Reverb updates, shipment & exception management, operator assignment, audit logs, and carrier/location API administration.
+  - **Operator**: Create shipments, record chronological tracking events, report & resolve assigned exceptions, and monitor operational queues.
+  - **Customer**: Isolated view of own shipments, Indonesia national route map, event timeline, exceptions, and real-time notifications.
+- **Shipment Lifecycle & Tracking Business Rules**:
+  - Enforced status transitions: `CREATED` -> `BOOKED` (`BOOKING`) -> `PICKED_UP` (`PICKUP`) -> `IN_TRANSIT` (`DEPARTURE` / transit `ARRIVAL`) -> `ARRIVED` (destination `ARRIVAL`) -> `DELIVERED` (`DELIVERY`), plus `INSPECTION` (preserves current status).
+  - Chronological timestamp validation and terminal-state protection (`DELIVERED`, `CANCELLED`).
+- **Deterministic ETA & Delay Detection**:
+  - `ShipmentDelayService` compares actual `DEPARTURE` time against `expected_departure_at`, shifts `estimated_arrival_at`, and automatically opens a non-duplicated `DEPARTURE_DELAY` exception when delay meets the configurable threshold (`CARGOTRACE_DEPARTURE_DELAY_THRESHOLD_MINUTES`, default `60`).
+- **Exception Management**:
+  - Manual exception reporting (`LOW`, `MEDIUM`, `HIGH`, `CRITICAL`), admin operator assignment, status progression (`OPEN`, `IN_PROGRESS`, `RESOLVED`) with mandatory resolution notes, audit logging, and notifications.
+- **Indonesia National Route Map & External Weather Context**:
+  - Powered by **Leaflet.js + OpenStreetMap** using database origin/destination coordinates and official tracking events (explicitly event-based, not live GPS).
+  - External weather context via **Open-Meteo API** using Laravel HTTP Client with timeout/error handling and caching (informational context only, not delay prediction).
+- **JEK Live Assistant**:
+  - Embedded on Admin, Operator, and Customer dashboards with role-adapted greetings, Indonesian/English support, quick Q&A chips, and Information Mode.
+- **Bilingual Support (ID / EN)**:
+  - Indonesian default with complete English translation across layouts, auth, dashboards, shipments, tracking, exceptions, notifications, validation, JEK, and map.
+- **REST API (Laravel Sanctum)**:
+  - Token-based authentication (`/api/register`, `/api/login`, `/api/logout`, `/api/user`) and full CRUD/tracking/resource/exception endpoints under `/api/*`.
 
-## Learning Laravel
+---
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+## Tech Stack
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+- **Backend**: PHP 8.2+, Laravel 12, Laravel Sanctum, Laravel Reverb
+- **Database**: MariaDB 10.4 / MySQL 8+ (SQLite `:memory:` for automated tests)
+- **Frontend**: Blade, Tailwind CSS v4, Vanilla JS, Vite 7, Leaflet.js + OpenStreetMap
+- **Testing**: PHPUnit 11 (`php artisan test`)
 
-## Laravel Sponsors
+---
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+## Local Setup
 
-### Premium Partners
+1. **Clone & install dependencies**:
+   ```bash
+   composer install
+   npm install
+   ```
+2. **Environment configuration**:
+   ```bash
+   cp .env.example .env
+   php artisan key:generate
+   ```
+   Configure `DB_*` and optional `CARGOTRACE_DEPARTURE_DELAY_THRESHOLD_MINUTES` / `CARGOTRACE_WEATHER_API_URL` in `.env`.
+3. **Database migrations & seeders**:
+   ```bash
+   php artisan migrate
+   php artisan db:seed
+   ```
+   To create an Admin or Operator account securely via CLI:
+   ```bash
+   php artisan cargotrace:create-user
+   ```
+4. **Build frontend assets & run servers**:
+   ```bash
+   npm run build
+   php artisan serve
+   php artisan reverb:start
+   ```
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+---
 
-## Contributing
+## Running Automated Tests
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+```bash
+php artisan test
+```
 
-## Code of Conduct
+The test suite covers authentication security, RBAC authorization, shipment creation & filtering, chronological tracking & status transitions, departure delay & ETA rules, exception management, bilingual notifications & broadcasting, external weather fallback, and REST API endpoints.
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+---
 
-## Security Vulnerabilities
+## Technical Documentation & API
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
-
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+- [Technical Documentation (ERD, Architecture, Attribution)](docs/TECHNICAL_DOCUMENTATION.md)
+- [Postman Collection (v2.1)](docs/API_POSTMAN_COLLECTION.json)

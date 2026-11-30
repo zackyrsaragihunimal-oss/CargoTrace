@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Events\AdminDashboardStatsUpdated;
+use App\Models\Shipment;
 use App\Models\ShipmentException;
 use App\Models\User;
 use App\Services\AdminDashboardStatsService;
@@ -63,12 +64,135 @@ class ShipmentExceptionController extends Controller
                 ->get(['id', 'name'])
             : collect();
 
+        // Daftar shipment aktif untuk pencatatan kendala baru oleh admin atau operator.
+        $shipments = ($user->isAdmin() || $user->isOperator())
+            ? Shipment::query()
+                ->orderByDesc('id')
+                ->limit(50)
+                ->get(['id', 'shipment_number', 'cargo_type', 'current_status'])
+            : collect();
+
         return view('exceptions.index', [
             'exceptions' => $exceptions,
             'operators' => $operators,
+            'shipments' => $shipments,
+            'prefillShipmentId' => $request->integer('shipment_id') ?: null,
             'status' => $request->input('status'),
             'severity' => $request->input('severity'),
         ]);
+    }
+
+    /**
+     * Mencatat kendala pengiriman baru oleh admin atau operator.
+     */
+    public function store(
+        Request $request,
+        AuditLogService $auditLogService,
+        NotificationService $notificationService,
+        AdminDashboardStatsService $adminDashboardStatsService
+    ): RedirectResponse {
+        $user = $request->user();
+
+        abort_if($user->isCustomer(), 403, __('exceptions.errors.customer_forbidden'));
+
+        $validated = $request->validate([
+            'shipment_id' => ['required', Rule::exists('shipments', 'id')],
+            'exception_code' => ['required', 'string', 'max:50'],
+            'title' => ['required', 'string', 'max:150'],
+            'description' => ['nullable', 'string', 'max:2000'],
+            'severity' => ['required', Rule::in(['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'])],
+        ], [
+            'shipment_id.required' => __('exceptions.validation.shipment_required'),
+            'shipment_id.exists' => __('exceptions.validation.shipment_exists'),
+            'exception_code.required' => __('exceptions.validation.code_required'),
+            'exception_code.max' => __('exceptions.validation.code_max'),
+            'title.required' => __('exceptions.validation.title_required'),
+            'title.max' => __('exceptions.validation.title_max'),
+            'severity.required' => __('exceptions.validation.severity_required'),
+            'severity.in' => __('exceptions.validation.severity_invalid'),
+        ]);
+
+        DB::transaction(function () use (
+            $request,
+            $user,
+            $validated,
+            $auditLogService,
+            $notificationService
+        ) {
+            $shipment = Shipment::with('customer')->findOrFail($validated['shipment_id']);
+
+            $normalizedCode = strtoupper(
+                preg_replace('/\s+/', '_', trim($validated['exception_code'])) ?: 'SHIPMENT_ISSUE'
+            );
+
+            $exception = ShipmentException::create([
+                'shipment_id' => $shipment->id,
+                'reported_by' => $user->id,
+                'assigned_to' => $user->isOperator() ? $user->id : null,
+                'exception_code' => $normalizedCode,
+                'title' => trim($validated['title']),
+                'description' => ! empty($validated['description']) ? trim($validated['description']) : null,
+                'severity' => $validated['severity'],
+                'status' => 'OPEN',
+                'detected_at' => now(),
+            ]);
+
+            $auditLogService->record(
+                $request,
+                'EXCEPTION_CREATED',
+                'ShipmentException',
+                $exception->id,
+                null,
+                [
+                    'shipment_id' => $shipment->id,
+                    'exception_code' => $exception->exception_code,
+                    'severity' => $exception->severity,
+                    'status' => $exception->status,
+                ]
+            );
+
+            if ($shipment->customer) {
+                $notificationService->send(
+                    $shipment->customer,
+                    $shipment,
+                    'EXCEPTION_CREATED',
+                    'Kendala pengiriman dilaporkan',
+                    "Kendala {$exception->exception_code} dicatat pada pengiriman {$shipment->shipment_number}.",
+                    [
+                        'exception_id' => $exception->id,
+                        'exception_code' => $exception->exception_code,
+                        'severity' => $exception->severity,
+                    ]
+                );
+            }
+
+            $admins = User::query()
+                ->where('role', 'admin')
+                ->where('is_active', true)
+                ->where('id', '!=', $user->id)
+                ->get();
+
+            foreach ($admins as $admin) {
+                $notificationService->send(
+                    $admin,
+                    $shipment,
+                    'EXCEPTION_CREATED',
+                    'Kendala pengiriman dilaporkan',
+                    "Kendala {$exception->exception_code} dicatat pada pengiriman {$shipment->shipment_number}.",
+                    [
+                        'exception_id' => $exception->id,
+                        'exception_code' => $exception->exception_code,
+                        'severity' => $exception->severity,
+                    ]
+                );
+            }
+        });
+
+        AdminDashboardStatsUpdated::dispatch($adminDashboardStatsService->getStats());
+
+        return redirect()
+            ->route('exceptions.index')
+            ->with('success', __('exceptions.success.created'));
     }
 
     /**
@@ -91,8 +215,8 @@ class ShipmentExceptionController extends Controller
                     ->where('is_active', true),
             ],
         ], [
-            'assigned_to.required' => 'Operator wajib dipilih.',
-            'assigned_to.exists' => 'Operator tidak valid atau tidak aktif.',
+            'assigned_to.required' => __('exceptions.validation.operator_required'),
+            'assigned_to.exists' => __('exceptions.validation.operator_exists'),
         ]);
 
         DB::transaction(function () use (
@@ -110,7 +234,7 @@ class ShipmentExceptionController extends Controller
             abort_unless(
                 $lockedException->status !== 'RESOLVED',
                 403,
-                'Exception yang sudah selesai tidak dapat ditugaskan kembali.'
+                __('exceptions.errors.resolved_reassign')
             );
 
             $oldAssignee = $lockedException->assigned_to;
@@ -152,7 +276,7 @@ class ShipmentExceptionController extends Controller
 
         return redirect()
             ->route('exceptions.index')
-            ->with('success', 'Exception berhasil ditugaskan kepada operator.');
+            ->with('success', __('exceptions.success.assigned'));
     }
 
     /**
@@ -175,7 +299,7 @@ class ShipmentExceptionController extends Controller
             $user->isOperator() &&
             $exception->assigned_to !== $user->id
         ) {
-            abort(403, 'Exception ini tidak ditugaskan kepada Anda.');
+            abort(403, __('exceptions.errors.not_assigned'));
         }
 
         $validated = $request->validate([
@@ -190,10 +314,10 @@ class ShipmentExceptionController extends Controller
                 'max:2000',
             ],
         ], [
-            'status.required' => 'Status exception wajib dipilih.',
-            'status.in' => 'Status exception tidak valid.',
-            'resolution_notes.required_if' => 'Catatan penyelesaian wajib diisi.',
-            'resolution_notes.max' => 'Catatan penyelesaian maksimal 2000 karakter.',
+            'status.required' => __('exceptions.validation.status_required'),
+            'status.in' => __('exceptions.validation.status_invalid'),
+            'resolution_notes.required_if' => __('exceptions.validation.notes_required'),
+            'resolution_notes.max' => __('exceptions.validation.notes_max'),
         ]);
 
         DB::transaction(function () use (
@@ -212,12 +336,12 @@ class ShipmentExceptionController extends Controller
                 $request->user()->isOperator() &&
                 (int) $lockedException->assigned_to !== (int) $request->user()->id
             ) {
-                abort(403, 'Exception ini tidak ditugaskan kepada Anda.');
+                abort(403, __('exceptions.errors.not_assigned'));
             }
 
             // Exception yang sudah selesai tidak dapat diubah kembali.
             if ($lockedException->status === 'RESOLVED') {
-                abort(403, 'Exception yang sudah selesai tidak dapat diubah.');
+                abort(403, __('exceptions.errors.resolved_update'));
             }
 
             $oldValues = [
@@ -277,6 +401,6 @@ class ShipmentExceptionController extends Controller
 
         return redirect()
             ->route('exceptions.index')
-            ->with('success', 'Status exception berhasil diperbarui.');
+            ->with('success', __('exceptions.success.updated'));
     }
 }

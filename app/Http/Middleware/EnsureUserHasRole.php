@@ -23,7 +23,7 @@ class EnsureUserHasRole
         }
 
         if (! in_array($user->role, $roles, true)) {
-            abort(403, 'Anda tidak memiliki izin untuk mengakses halaman ini.');
+            abort(403, __('app.forbidden'));
         }
 
         return $next($request);

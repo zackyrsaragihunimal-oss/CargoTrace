@@ -71,6 +71,22 @@ return [
     'updated_prefix' => 'Updated',
     'successfully_delivered_label' => 'Successfully Delivered',
     'delayed_shipments_label' => 'Delayed Shipments',
+    'map_title' => 'Global Shipping Route Map',
+    'map_caption' => 'Overview of origin, destination, and event-based progress for active shipments',
+    'create_shipment' => 'Create Shipment',
+    'create_shipment_desc' => 'Register a new shipment into the system',
+    'actions' => [
+        'SHIPMENT_CREATED' => 'Shipment Created',
+        'TRACKING_EVENT_CREATED' => 'Tracking Update',
+        'EXCEPTION_CREATED' => 'Exception Recorded',
+        'EXCEPTION_ASSIGNED' => 'Exception Assigned',
+        'EXCEPTION_STATUS_UPDATED' => 'Exception Updated',
+    ],
+    'entities' => [
+        'Shipment' => 'Shipment',
+        'TrackingEvent' => 'Tracking Event',
+        'ShipmentException' => 'Shipment Exception',
+    ],
     'statuses' => [
         'created' => 'Created',
         'booked' => 'Booked',

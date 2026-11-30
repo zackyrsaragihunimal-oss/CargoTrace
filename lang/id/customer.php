@@ -30,12 +30,7 @@ return [
     'notifications' => 'Notifikasi',
     'shipment_exceptions' => 'Masalah Pengiriman',
     'shipment_label' => 'Pengiriman',
-    'dashboard' => 'Dasbor Pelanggan',
-    'overview' => 'Ringkasan',
-    'my_shipments' => 'Pengiriman Saya',
-    'notifications' => 'Notifikasi',
-    'shipment_exceptions' => 'Masalah Pengiriman',
-    'shipment_label' => 'Pengiriman',
+    'map_title' => 'Peta Rute Pengiriman Saya',
     'statuses' => [
         'CREATED' => 'DIBUAT',
         'BOOKED' => 'DIPESAN',

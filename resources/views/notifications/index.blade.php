@@ -71,7 +71,7 @@
         padding: 9px 13px;
         border: 1px solid transparent;
         border-radius: 8px;
-        background: #2563eb;
+        background: #287A57;
         color: #fff;
         font-family: inherit;
         font-size: 11px;
@@ -82,18 +82,18 @@
     }
 
     .notification-btn:hover {
-        background: #1d4ed8;
+        background: #1D6245;
     }
 
     .notification-btn-secondary {
-        border-color: #dbe5f1;
-        background: #eff6ff;
-        color: #2563eb;
+        border-color: #C9E3D3;
+        background: #E8F3EC;
+        color: #1D6245;
     }
 
     .notification-btn-secondary:hover {
-        border-color: #bfdbfe;
-        background: #dbeafe;
+        border-color: #287A57;
+        background: #d7ecdf;
     }
 
     .notification-panel {
@@ -126,8 +126,8 @@
     }
 
     .notification-item.unread {
-        border-color: #bfdbfe;
-        background: #f8fbff;
+        border-color: #C9E3D3;
+        background: #F4FAF6;
     }
 
     .notification-main {
@@ -172,8 +172,8 @@
     }
 
     .notification-unread {
-        background: #dbeafe;
-        color: #1d4ed8;
+        background: #E8F3EC;
+        color: #1D6245;
     }
 
     .notification-read {
@@ -311,9 +311,15 @@
     @endif
 
     <div class="notification-panel" data-notification-history-list data-shipment-url-template="{{ route('shipments.show', ['shipment' => '__SHIPMENT_ID__']) }}" data-notification-read-url-template="{{ route('notifications.read', ['notification' => '__NOTIFICATION_ID__']) }}">
-        @forelse ($notifications as $notification)
+        @if ($notifications->isEmpty())
+            <div class="notification-empty">
+                <strong>{{ __('notifications.empty_title') }}</strong>
+                {{ __('notifications.empty_description') }}
+            </div>
+        @else
             <div class="notification-list">
-                <div class="notification-item {{ $notification->read_at ? '' : 'unread' }}" data-notification-id="{{ $notification->id }}">
+                @foreach ($notifications as $notification)
+                    <div class="notification-item {{ $notification->read_at ? '' : 'unread' }}" data-notification-id="{{ $notification->id }}">
                     <div class="notification-main">
                         <div class="notification-title">
                             {{ $notification->title }}
@@ -367,14 +373,9 @@
                             </form>
                         @endif
                     </div>
-                </div>
+                @endforeach
             </div>
-        @empty
-            <div class="notification-empty">
-                <strong>{{ __('notifications.empty_title') }}</strong>
-                {{ __('notifications.empty_description') }}
-            </div>
-        @endforelse
+        @endif
 
         <div class="notification-pagination">
             {{ $notifications->links() }}

@@ -1,10 +1,10 @@
 @extends('layouts.app')
 
-@section('title', 'Tambah Shipment')
+@section('title', __('shipments.create_title'))
 
 @section('sidebar-menu')
     <a href="{{ route('shipments.index') }}" class="sidebar-link">
-        <span>Shipment List</span>
+        <span>{{ __('shipments.menu') }}</span>
     </a>
 @endsection
 
@@ -48,10 +48,10 @@
         gap: 8px;
         min-height: 40px;
         padding: 9px 14px;
-        border: 1px solid #dce3ed;
+        border: 1px solid #CBD9D0;
         border-radius: 8px;
         background: #fff;
-        color: #2563eb;
+        color: #287A57;
         font-size: 12px;
         font-weight: 700;
         text-decoration: none;
@@ -59,7 +59,7 @@
     }
 
     .ct-create-back:hover {
-        background: #eff6ff;
+        background: #E8F3EC;
     }
 
     .ct-create-intro {
@@ -68,9 +68,9 @@
         gap: 14px;
         padding: 18px 20px;
         margin-bottom: 18px;
-        border: 1px solid #dbeafe;
+        border: 1px solid #C9E3D3;
         border-radius: 12px;
-        background: #eff6ff;
+        background: #E8F3EC;
     }
 
     .ct-create-intro-icon {
@@ -80,8 +80,8 @@
         height: 42px;
         place-items: center;
         border-radius: 10px;
-        background: #dbeafe;
-        color: #2563eb;
+        background: #287A57;
+        color: #fff;
         font-size: 20px;
         font-weight: 800;
     }
@@ -89,7 +89,7 @@
     .ct-create-intro strong {
         display: block;
         margin-bottom: 4px;
-        color: #1e3a5f;
+        color: #142B45;
         font-size: 13px;
     }
 
@@ -149,10 +149,10 @@
         width: 34px;
         height: 34px;
         place-items: center;
-        border: 1px solid #dbeafe;
+        border: 1px solid #C9E3D3;
         border-radius: 9px;
-        background: #eff6ff;
-        color: #2563eb;
+        background: #E8F3EC;
+        color: #287A57;
         font-size: 12px;
         font-weight: 800;
     }
@@ -213,8 +213,8 @@
     }
 
     .ct-create-control:focus {
-        border-color: #60a5fa;
-        box-shadow: 0 0 0 3px rgba(37, 99, 235, .09);
+        border-color: #287A57;
+        box-shadow: 0 0 0 3px rgba(40, 122, 87, .12);
     }
 
     .ct-create-control::placeholder {
@@ -287,12 +287,12 @@
     }
 
     .ct-create-button-primary {
-        background: #2563eb;
+        background: #287A57;
         color: #fff;
     }
 
     .ct-create-button-primary:hover {
-        background: #1d4ed8;
+        background: #1D6245;
     }
 
     @media (max-width: 700px) {
@@ -334,27 +334,27 @@
 
     <div class="ct-create-heading">
         <div>
-            <h1>Buat Shipment Baru</h1>
-            <p>Lengkapi informasi pengiriman untuk mendaftarkan shipment ke CargoTrace.</p>
+            <h1>{{ __('shipments.create_title') }}</h1>
+            <p>{{ __('shipments.create_description') }}</p>
         </div>
 
         <a href="{{ route('shipments.index') }}" class="ct-create-back">
             <span>&larr;</span>
-            Kembali ke Shipment List
+            {{ __('shipments.back_to_list') }}
         </a>
     </div>
 
     <div class="ct-create-intro">
         <div class="ct-create-intro-icon">+</div>
         <div>
-            <strong>Registrasi Pengiriman</strong>
-            <p>Isi setiap bagian formulir dengan informasi yang benar. Nomor shipment akan dibuat otomatis oleh sistem setelah data berhasil disimpan.</p>
+            <strong>{{ __('shipments.registration') }}</strong>
+            <p>{{ __('shipments.registration_hint') }}</p>
         </div>
     </div>
 
     @if ($errors->any())
         <div class="ct-create-alert">
-            <strong>Data belum dapat disimpan. Periksa kembali informasi berikut:</strong>
+            <strong>{{ __('shipments.form_error') }}</strong>
             <ul>
                 @foreach ($errors->all() as $error)
                     <li>{{ $error }}</li>
@@ -371,8 +371,8 @@
             <div class="ct-create-section-heading">
                 <div class="ct-create-section-number">01</div>
                 <div>
-                    <h2>Informasi Utama</h2>
-                    <p>Identitas customer, carrier, dan jenis pengiriman.</p>
+                    <h2>{{ __('shipments.main_information') }}</h2>
+                    <p>{{ __('shipments.main_information_hint') }}</p>
                 </div>
             </div>
 
@@ -380,11 +380,11 @@
 
                 <div class="ct-create-field">
                     <label for="customer_id">
-                        Customer <span class="ct-create-required">*</span>
+                        {{ __('shipments.customer') }} <span class="ct-create-required">*</span>
                     </label>
 
                     <select name="customer_id" id="customer_id" class="ct-create-control" required>
-                        <option value="">-- Pilih Customer --</option>
+                        <option value="">{{ __('shipments.choose_customer') }}</option>
 
                         @foreach ($customers as $customer)
                             <option value="{{ $customer->id }}"
@@ -401,11 +401,11 @@
 
                 <div class="ct-create-field">
                     <label for="carrier_id">
-                        Carrier <span class="ct-create-required">*</span>
+                        {{ __('shipments.carrier') }} <span class="ct-create-required">*</span>
                     </label>
 
                     <select name="carrier_id" id="carrier_id" class="ct-create-control" required>
-                        <option value="">-- Pilih Carrier --</option>
+                        <option value="">{{ __('shipments.choose_carrier') }}</option>
 
                         @foreach ($carriers as $carrier)
                             <option value="{{ $carrier->id }}"
@@ -422,7 +422,7 @@
 
                 <div class="ct-create-field full-width">
                     <label for="cargo_type">
-                        Jenis Cargo <span class="ct-create-required">*</span>
+                        {{ __('shipments.cargo_type') }} <span class="ct-create-required">*</span>
                     </label>
 
                     <input
@@ -430,7 +430,7 @@
                         name="cargo_type"
                         id="cargo_type"
                         class="ct-create-control"
-                        placeholder="Contoh: Electronic Equipment"
+                        placeholder="{{ __('shipments.cargo_placeholder') }}"
                         value="{{ old('cargo_type') }}"
                         maxlength="100"
                         required
@@ -449,8 +449,8 @@
             <div class="ct-create-section-heading">
                 <div class="ct-create-section-number">02</div>
                 <div>
-                    <h2>Rute Pengiriman</h2>
-                    <p>Tentukan lokasi awal dan tujuan shipment.</p>
+                    <h2>{{ __('shipments.route_title') }}</h2>
+                    <p>{{ __('shipments.route_hint') }}</p>
                 </div>
             </div>
 
@@ -458,11 +458,11 @@
 
                 <div class="ct-create-field">
                     <label for="origin_location_id">
-                        Lokasi Asal <span class="ct-create-required">*</span>
+                        {{ __('shipments.origin') }} <span class="ct-create-required">*</span>
                     </label>
 
                     <select name="origin_location_id" id="origin_location_id" class="ct-create-control" required>
-                        <option value="">-- Pilih Lokasi Asal --</option>
+                        <option value="">{{ __('shipments.choose_origin') }}</option>
 
                         @foreach ($locations as $location)
                             <option value="{{ $location->id }}"
@@ -479,11 +479,11 @@
 
                 <div class="ct-create-field">
                     <label for="destination_location_id">
-                        Lokasi Tujuan <span class="ct-create-required">*</span>
+                        {{ __('shipments.destination') }} <span class="ct-create-required">*</span>
                     </label>
 
                     <select name="destination_location_id" id="destination_location_id" class="ct-create-control" required>
-                        <option value="">-- Pilih Lokasi Tujuan --</option>
+                        <option value="">{{ __('shipments.choose_destination') }}</option>
 
                         @foreach ($locations as $location)
                             <option value="{{ $location->id }}"
@@ -501,8 +501,8 @@
             </div>
 
             <div class="ct-create-route-note">
-                <strong>Catatan:</strong>
-                Lokasi asal dan tujuan harus berbeda. Pilih lokasi yang sesuai dengan rute pengiriman.
+                <strong>{{ __('shipments.route_note_title') }}</strong>
+                {{ __('shipments.route_note') }}
             </div>
         </section>
 
@@ -511,28 +511,28 @@
             <div class="ct-create-section-heading">
                 <div class="ct-create-section-number">03</div>
                 <div>
-                    <h2>Detail Cargo</h2>
-                    <p>Masukkan berat dan volume total barang yang dikirim.</p>
+                    <h2>{{ __('shipments.cargo_details') }}</h2>
+                    <p>{{ __('shipments.cargo_details_hint') }}</p>
                 </div>
             </div>
 
             <div class="ct-create-grid">
 
                 <div class="ct-create-field">
-                    <label for="total_weight_kg">Total Berat (KG)</label>
+                    <label for="total_weight_kg">{{ __('shipments.total_weight') }}</label>
 
                     <input
                         type="number"
                         name="total_weight_kg"
                         id="total_weight_kg"
                         class="ct-create-control"
-                        placeholder="Contoh: 150"
+                        placeholder="{{ __('shipments.example_weight') }}"
                         value="{{ old('total_weight_kg') }}"
                         min="0.001"
                         step="0.001"
                     >
 
-                    <span class="ct-create-hint">Opsional. Masukkan berat dalam kilogram.</span>
+                    <span class="ct-create-hint">{{ __('shipments.optional_weight') }}</span>
 
                     @error('total_weight_kg')
                         <span class="ct-create-error">{{ $message }}</span>
@@ -540,20 +540,20 @@
                 </div>
 
                 <div class="ct-create-field">
-                    <label for="total_volume_m3">Total Volume (M³)</label>
+                    <label for="total_volume_m3">{{ __('shipments.total_volume') }}</label>
 
                     <input
                         type="number"
                         name="total_volume_m3"
                         id="total_volume_m3"
                         class="ct-create-control"
-                        placeholder="Contoh: 2.5"
+                        placeholder="{{ __('shipments.example_volume') }}"
                         value="{{ old('total_volume_m3') }}"
                         min="0.001"
                         step="0.001"
                     >
 
-                    <span class="ct-create-hint">Opsional. Masukkan volume dalam meter kubik.</span>
+                    <span class="ct-create-hint">{{ __('shipments.optional_volume') }}</span>
 
                     @error('total_volume_m3')
                         <span class="ct-create-error">{{ $message }}</span>
@@ -568,8 +568,8 @@
             <div class="ct-create-section-heading">
                 <div class="ct-create-section-number">04</div>
                 <div>
-                    <h2>Jadwal Pengiriman</h2>
-                    <p>Tentukan estimasi waktu keberangkatan dan kedatangan.</p>
+                    <h2>{{ __('shipments.schedule') }}</h2>
+                    <p>{{ __('shipments.schedule_hint') }}</p>
                 </div>
             </div>
 
@@ -577,7 +577,7 @@
 
                 <div class="ct-create-field">
                     <label for="expected_departure_at">
-                        Jadwal Keberangkatan <span class="ct-create-required">*</span>
+                        {{ __('shipments.departure_schedule') }} <span class="ct-create-required">*</span>
                     </label>
 
                     <input
@@ -596,7 +596,7 @@
 
                 <div class="ct-create-field">
                     <label for="expected_arrival_at">
-                        Jadwal Kedatangan <span class="ct-create-required">*</span>
+                        {{ __('shipments.arrival_schedule') }} <span class="ct-create-required">*</span>
                     </label>
 
                     <input
@@ -616,17 +616,74 @@
             </div>
         </section>
 
+        <!-- Rincian Barang (Opsional) -->
+        <section class="ct-create-card">
+            <div class="ct-create-section-heading" style="justify-content:space-between; flex-wrap:wrap;">
+                <div style="display:flex; align-items:center; gap:12px;">
+                    <div class="ct-create-section-number">05</div>
+                    <div>
+                        <h2>{{ __('shipments.items_section_title') }}</h2>
+                        <p>{{ __('shipments.items_section_hint') }}</p>
+                    </div>
+                </div>
+                <button type="button" id="addCargoItemBtn" class="ct-create-button ct-create-button-secondary" style="min-height:36px; padding:7px 12px;">
+                    + {{ __('shipments.add_item') }}
+                </button>
+            </div>
+
+            <div id="cargoItemsContainer" style="display:flex; flex-direction:column; gap:12px;"></div>
+        </section>
+
         <div class="ct-create-actions">
             <a href="{{ route('shipments.index') }}" class="ct-create-button ct-create-button-secondary">
-                Batal
+                {{ __('shipments.cancel') }}
             </a>
 
             <button type="submit" class="ct-create-button ct-create-button-primary">
-                Simpan Shipment
+                {{ __('shipments.save_shipment') }}
                 <span>&rarr;</span>
             </button>
         </div>
 
     </form>
 </div>
+
+<script>
+(() => {
+    const container = document.getElementById('cargoItemsContainer');
+    const addBtn = document.getElementById('addCargoItemBtn');
+    if (!container || !addBtn) return;
+
+    let idx = 0;
+    addBtn.addEventListener('click', () => {
+        const row = document.createElement('div');
+        row.style.cssText = 'display:grid; grid-template-columns:2fr 2fr 1fr 1fr 1fr auto; gap:10px; align-items:end; padding:12px; border:1px solid #E1EAE4; border-radius:10px; background:#F7FAF8;';
+        row.innerHTML = `
+            <div class="ct-create-field">
+                <label>{{ __('shipments.item_name') }}</label>
+                <input type="text" name="items[${idx}][item_name]" class="ct-create-control" placeholder="{{ __('shipments.item_name_placeholder') }}" maxlength="150" required>
+            </div>
+            <div class="ct-create-field">
+                <label>{{ __('shipments.item_description') }}</label>
+                <input type="text" name="items[${idx}][description]" class="ct-create-control" placeholder="{{ __('shipments.item_description_placeholder') }}" maxlength="500">
+            </div>
+            <div class="ct-create-field">
+                <label>{{ __('shipments.quantity') }}</label>
+                <input type="number" name="items[${idx}][quantity]" class="ct-create-control" value="1" min="1">
+            </div>
+            <div class="ct-create-field">
+                <label>{{ __('shipments.weight_per_unit') }}</label>
+                <input type="number" name="items[${idx}][unit_weight_kg]" class="ct-create-control" min="0.001" step="0.001">
+            </div>
+            <div class="ct-create-field">
+                <label>{{ __('shipments.volume_per_unit') }}</label>
+                <input type="number" name="items[${idx}][unit_volume_m3]" class="ct-create-control" min="0.001" step="0.001">
+            </div>
+            <button type="button" class="ct-create-button ct-create-button-secondary" style="min-height:43px; padding:8px 12px;" onclick="this.parentElement.remove()">{{ __('shipments.remove_item') }}</button>
+        `;
+        container.appendChild(row);
+        idx++;
+    });
+})();
+</script>
 @endsection

@@ -8,16 +8,19 @@
     <a href="#exceptions">{{ __('operator.assigned_exceptions') }}</a>
     <a href="#tracking">{{ __('operator.tracking_updates') }}</a>
     <a href="{{ route('shipments.index') }}">{{ __('operator.shipments') }}</a>
+    <a href="{{ route('shipments.create') }}">{{ __('app.create_shipment') }}</a>
+    <a href="{{ route('exceptions.index') }}">{{ __('app.exceptions') }}</a>
 @endsection
 
 @section('content')
 
 <style>
     .ct-op {
-        --op-primary: #2563eb;
-        --op-text: #172033;
-        --op-muted: #64748b;
-        --op-border: #e5eaf1;
+        --op-primary: #287A57;
+        --op-primary-dark: #1D6245;
+        --op-text: #142B45;
+        --op-muted: #64766C;
+        --op-border: #E1EAE4;
         color: var(--op-text);
     }
 
@@ -65,10 +68,10 @@
         display: inline-block;
         margin-top: 18px;
         padding: 7px 11px;
-        border: 1px solid #dbeafe;
+        border: 1px solid #C9E3D3;
         border-radius: 7px;
-        background: #eff6ff;
-        color: #1d4ed8;
+        background: #E8F3EC;
+        color: #1D6245;
         font-size: 10px;
         font-weight: 800;
     }
@@ -185,16 +188,16 @@
 
     .ct-op-actions a {
         padding: 10px 14px;
-        border: 1px solid #dbeafe;
+        border: 1px solid #C9E3D3;
         border-radius: 8px;
-        background: #eff6ff;
-        color: #1d4ed8;
+        background: #E8F3EC;
+        color: #1D6245;
         font-size: 12px;
         font-weight: 700;
         text-decoration: none;
     }
 
-    .ct-op-actions a:hover { background: #dbeafe; }
+    .ct-op-actions a:hover { background: #287A57; color: #fff; }
 
     @media (max-width: 900px) {
         .ct-op-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -239,6 +242,15 @@
             class="ct-op-mascot"
         >
     </section>
+
+    <div style="margin-top: 20px;">
+        <x-jek-assistant
+            role="operator"
+            :user-name="$user->name"
+            :metrics="['assigned' => $assignedExceptionCount, 'open' => $openExceptionCount, 'today' => $todayTrackingCount]"
+            mascot-path="images/CargoTrace_JEK_Mascot_Pack/04_Dashboard_Roles/jek-operator.png"
+        />
+    </div>
 
     <section class="ct-op-stats">
         <article class="ct-op-stat">
@@ -348,7 +360,16 @@
         </div>
     </section>
 
+    <section class="ct-op-section">
+        <x-indonesia-shipment-map
+            :shipments="$mapShipments"
+            :title="__('operator.map_title')"
+            height="330px"
+        />
+    </section>
+
     <div class="ct-op-actions">
+        <a href="{{ route('shipments.create') }}">{{ __('operator.actions.create_shipment') }}</a>
         <a href="{{ route('shipments.index') }}">{{ __('operator.actions.view_shipments') }}</a>
         <a href="{{ route('exceptions.index') }}">{{ __('operator.actions.manage_exceptions') }}</a>
         <a href="{{ route('notifications.index') }}">{{ __('operator.actions.view_notifications') }}</a>

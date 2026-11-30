@@ -7,6 +7,7 @@
     <a href="#overview" class="active">{{ __("customer.overview") }}</a>
     <a href="#my-shipments">{{ __("customer.my_shipments") }}</a>
     <a href="#notifications">{{ __("customer.notifications") }}</a>
+    <a href="{{ route('shipments.index') }}">{{ __('app.shipments') }}</a>
     <a href="{{ route('exceptions.index') }}">{{ __("customer.shipment_exceptions") }}</a>
 @endsection
 
@@ -144,7 +145,7 @@
     }
 
     .ct-customer-table a {
-        color: #2563eb;
+        color: #287A57;
         font-size: 12px;
         font-weight: 700;
         text-decoration: none;
@@ -157,10 +158,10 @@
     .ct-customer-pill {
         display: inline-block;
         padding: 5px 9px;
-        border: 1px solid #dbeafe;
+        border: 1px solid #C9E3D3;
         border-radius: 20px;
-        background: #eff6ff;
-        color: #1d4ed8;
+        background: #E8F3EC;
+        color: #1D6245;
         font-size: 10px;
         font-weight: 750;
         white-space: nowrap;
@@ -218,10 +219,10 @@
         justify-content: center;
         min-height: 38px;
         padding: 9px 13px;
-        border: 1px solid #dbeafe;
+        border: 1px solid #C9E3D3;
         border-radius: 8px;
-        background: #eff6ff;
-        color: #1d4ed8;
+        background: #E8F3EC;
+        color: #1D6245;
         font-size: 11px;
         font-weight: 700;
         text-decoration: none;
@@ -229,7 +230,8 @@
     }
 
     .ct-customer-actions a:hover {
-        background: #dbeafe;
+        background: #287A57;
+        color: #fff;
     }
 
     @media (max-width: 1100px) {
@@ -325,6 +327,13 @@
         </div>
     </section>
 
+    <x-jek-assistant
+        role="customer"
+        :user-name="$user->name"
+        :metrics="['total' => $totalShipments, 'active' => $activeShipments, 'unread' => $unreadNotifications]"
+        mascot-path="images/CargoTrace_JEK_Mascot_Pack/04_Dashboard_Roles/jek-customer.png"
+    />
+
     <section class="ct-customer-stats">
         <article class="ct-customer-stat">
             <span>{{ __('customer.total_shipments') }}</span>
@@ -414,12 +423,20 @@
         </div>
     </section>
 
+    <section class="ct-customer-section">
+        <x-indonesia-shipment-map
+            :shipments="$mapShipments"
+            :title="__('customer.map_title')"
+            height="330px"
+        />
+    </section>
+
     <section class="ct-customer-section" id="notifications">
         <h2>{{ __("customer.recent_notifications") }}</h2>
         <div class="ct-customer-panel" data-customer-notification-list>
             @if ($recentNotifications->isEmpty())
                 <div class="ct-customer-empty" data-customer-notification-empty>
-                    Belum ada notifikasi untuk akun Anda.
+                    {{ __('customer.no_notifications') }}
                 </div>
             @else
                 @foreach ($recentNotifications as $notification)
@@ -444,8 +461,8 @@
             @endif
 
             <div class="ct-customer-actions">
-                <a href="{{ route('notifications.index') }}">View All Notifications</a>
-                <a href="{{ route('shipments.index') }}">View All My Shipments</a>
+                <a href="{{ route('notifications.index') }}">{{ __('customer.view_all_notifications') }}</a>
+                <a href="{{ route('shipments.index') }}">{{ __('customer.view_all_shipments') }}</a>
             </div>
         </div>
     </section>

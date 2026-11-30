@@ -1,17 +1,24 @@
 @extends('layouts.app')
 
-@section('title', 'Exception Management')
-@section('header', 'Exception Management')
+@section('title', __('exceptions.page_title'))
+@section('header', __('exceptions.page_title'))
 
 @section('sidebar-menu')
     <a href="{{ route('shipments.index') }}"
        class="{{ request()->routeIs('shipments.*') ? 'active' : '' }}">
-        Shipments
+        {{ __('exceptions.menu_shipments ?? shipments.menu') !== 'exceptions.menu_shipments ?? shipments.menu' ? __('shipments.menu') : __('shipments.menu') }}
     </a>
+
+    @if (in_array(auth()->user()->role, ['admin', 'operator'], true))
+        <a href="{{ route('shipments.create') }}"
+           class="{{ request()->routeIs('shipments.create') ? 'active' : '' }}">
+            {{ __('app.create_shipment') }}
+        </a>
+    @endif
 
     <a href="{{ route('exceptions.index') }}"
        class="{{ request()->routeIs('exceptions.*') ? 'active' : '' }}">
-        Exceptions
+        {{ __('exceptions.menu') }}
     </a>
 @endsection
 
@@ -88,9 +95,10 @@
 
     .exception-filters select:focus,
     .exception-form select:focus,
+    .exception-form input:focus,
     .exception-form textarea:focus {
-        border-color: #60a5fa;
-        box-shadow: 0 0 0 3px rgba(37, 99, 235, .09);
+        border-color: #287A57;
+        box-shadow: 0 0 0 3px rgba(40, 122, 87, .12);
     }
 
     .exception-filters button,
@@ -102,7 +110,7 @@
         padding: 9px 15px;
         border: 1px solid transparent;
         border-radius: 8px;
-        background: #2563eb;
+        background: #287A57;
         color: #fff;
         font-family: inherit;
         font-size: 11px;
@@ -114,7 +122,7 @@
 
     .exception-filters button:hover,
     .exception-btn:hover {
-        background: #1d4ed8;
+        background: #1D6245;
     }
 
     .exception-filters a {
@@ -182,13 +190,13 @@
     }
 
     .exception-code {
-        color: #2563eb;
+        color: #287A57;
         font-weight: 750;
         text-decoration: none;
     }
 
     .exception-code:hover {
-        color: #1d4ed8;
+        color: #1D6245;
         text-decoration: underline;
     }
 
@@ -370,8 +378,8 @@
 
     <div class="exception-heading">
         <div>
-            <h2>Daftar Kendala Pengiriman</h2>
-            <p>Pantau, tugaskan, dan selesaikan kendala dalam proses pengiriman.</p>
+            <h2>{{ __('exceptions.list_title') }}</h2>
+            <p>{{ __('exceptions.list_description') }}</p>
         </div>
     </div>
 
@@ -383,12 +391,60 @@
 
     @if ($errors->any())
         <div class="exception-error">
-            <strong>Periksa kembali data yang dimasukkan:</strong>
+            <strong>{{ __('exceptions.form_error') }}</strong>
             <ul style="margin: 7px 0 0 18px;">
                 @foreach ($errors->all() as $error)
                     <li>{{ $error }}</li>
                 @endforeach
             </ul>
+        </div>
+    @endif
+
+    @if (auth()->user()->isAdmin() || auth()->user()->isOperator())
+        <div class="exception-panel" style="margin-bottom: 18px;">
+            <div style="margin-bottom: 14px;">
+                <h3 style="margin:0 0 4px; color:#142B45; font-size:15px; font-weight:800;">{{ __('exceptions.create_title') }}</h3>
+                <p style="margin:0; color:#64766C; font-size:11px;">{{ __('exceptions.create_description') }}</p>
+            </div>
+            <form method="POST" action="{{ route('exceptions.store') }}" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px;">
+                @csrf
+                <div class="exception-form" style="min-width:0;">
+                    <label for="shipment_id">{{ __('exceptions.shipment_label') }}</label>
+                    <select id="shipment_id" name="shipment_id" required>
+                        <option value="">{{ __('exceptions.choose_shipment') }}</option>
+                        @foreach ($shipments ?? [] as $item)
+                            <option value="{{ $item->id }}" {{ (string) old('shipment_id', $prefillShipmentId ?? '') === (string) $item->id ? 'selected' : '' }}>
+                                {{ $item->shipment_number }} ({{ $item->cargo_type }})
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="exception-form" style="min-width:0;">
+                    <label for="exception_code">{{ __('exceptions.exception_code_label') }}</label>
+                    <input id="exception_code" type="text" name="exception_code" value="{{ old('exception_code') }}" maxlength="50" placeholder="{{ __('exceptions.code_placeholder') }}" required style="box-sizing:border-box; width:100%; min-height:41px; padding:10px 12px; border:1px solid #dce3ed; border-radius:8px; font-size:11px;">
+                </div>
+                <div class="exception-form" style="min-width:0;">
+                    <label for="severity">{{ __('exceptions.severity_label') }}</label>
+                    <select id="severity" name="severity" required>
+                        @foreach (['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'] as $level)
+                            <option value="{{ $level }}" {{ old('severity', 'MEDIUM') === $level ? 'selected' : '' }}>
+                                {{ __('exceptions.severities.' . $level) }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="exception-form" style="min-width:0; grid-column:1 / -1;">
+                    <label for="title">{{ __('exceptions.title_label') }}</label>
+                    <input id="title" type="text" name="title" value="{{ old('title') }}" maxlength="150" placeholder="{{ __('exceptions.title_placeholder') }}" required style="box-sizing:border-box; width:100%; min-height:41px; padding:10px 12px; border:1px solid #dce3ed; border-radius:8px; font-size:11px;">
+                </div>
+                <div class="exception-form" style="min-width:0; grid-column:1 / -1;">
+                    <label for="description">{{ __('exceptions.description_label') }}</label>
+                    <textarea id="description" name="description" maxlength="2000" placeholder="{{ __('exceptions.description_placeholder') }}">{{ old('description') }}</textarea>
+                </div>
+                <div style="grid-column:1 / -1;">
+                    <button type="submit" class="exception-btn">{{ __('exceptions.save_exception') }}</button>
+                </div>
+            </form>
         </div>
     @endif
 
@@ -399,29 +455,29 @@
               class="exception-filters">
 
             <select name="status">
-                <option value="">Semua Status</option>
+                <option value="">{{ __('exceptions.all_statuses') }}</option>
                 @foreach (['OPEN', 'IN_PROGRESS', 'RESOLVED'] as $exceptionStatus)
                     <option value="{{ $exceptionStatus }}"
                         {{ $status === $exceptionStatus ? 'selected' : '' }}>
-                        {{ str_replace('_', ' ', $exceptionStatus) }}
+                        {{ __('exceptions.statuses.' . $exceptionStatus) }}
                     </option>
                 @endforeach
             </select>
 
             <select name="severity">
-                <option value="">Semua Severity</option>
+                <option value="">{{ __('exceptions.all_severities') }}</option>
                 @foreach (['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'] as $level)
                     <option value="{{ $level }}"
                         {{ $severity === $level ? 'selected' : '' }}>
-                        {{ $level }}
+                        {{ __('exceptions.severities.' . $level) }}
                     </option>
                 @endforeach
             </select>
 
-            <button type="submit">Terapkan Filter</button>
+            <button type="submit">{{ __('exceptions.apply_filter') }}</button>
 
             @if ($status || $severity)
-                <a href="{{ route('exceptions.index') }}">Reset</a>
+                <a href="{{ route('exceptions.index') }}">{{ __('exceptions.reset') }}</a>
             @endif
         </form>
 
@@ -429,15 +485,15 @@
             <table class="exception-table">
                 <thead>
                     <tr>
-                        <th>Exception</th>
-                        <th>Shipment</th>
-                        <th>Customer</th>
-                        <th>Severity</th>
-                        <th>Status</th>
-                        <th>Detected At</th>
-                        <th>Assigned Operator</th>
+                        <th>{{ __('exceptions.columns.exception') }}</th>
+                        <th>{{ __('exceptions.columns.shipment') }}</th>
+                        <th>{{ __('exceptions.columns.customer') }}</th>
+                        <th>{{ __('exceptions.columns.severity') }}</th>
+                        <th>{{ __('exceptions.columns.status') }}</th>
+                        <th>{{ __('exceptions.columns.detected_at') }}</th>
+                        <th>{{ __('exceptions.columns.assigned_operator') }}</th>
                         @if (auth()->user()->isAdmin() || auth()->user()->isOperator())
-                            <th>Action</th>
+                            <th>{{ __('exceptions.columns.action') }}</th>
                         @endif
                     </tr>
                 </thead>
@@ -473,17 +529,17 @@
 
                             <td>
                                 <span class="exception-badge severity-{{ strtolower($exception->severity) }}">
-                                    {{ $exception->severity }}
+                                    {{ \Illuminate\Support\Facades\Lang::has('exceptions.severities.' . $exception->severity) ? __('exceptions.severities.' . $exception->severity) : $exception->severity }}
                                 </span>
                             </td>
 
                             <td>
                                 <span class="exception-badge status-{{ strtolower(str_replace('_', '-', $exception->status)) }}">
-                                    {{ str_replace('_', ' ', $exception->status) }}
+                                    {{ \Illuminate\Support\Facades\Lang::has('exceptions.statuses.' . $exception->status) ? __('exceptions.statuses.' . $exception->status) : str_replace('_', ' ', $exception->status) }}
                                 </span>
                                 @if ($exception->resolved_at)
                                     <span class="exception-muted">
-                                        Resolved: {{ $exception->resolved_at->format('d M Y H:i') }}
+                                        {{ __('exceptions.resolved_at') }} {{ $exception->resolved_at->format('d M Y H:i') }}
                                     </span>
                                 @endif
                             </td>
@@ -491,12 +547,12 @@
                             <td>
                                 {{ $exception->detected_at?->format('d M Y H:i') ?? '-' }}
                                 <span class="exception-muted">
-                                    Reported by: {{ $exception->reporter->name ?? 'System' }}
+                                    {{ __('exceptions.reported_by') }} {{ $exception->reporter->name ?? __('exceptions.system') }}
                                 </span>
                             </td>
 
                             <td>
-                                {{ $exception->assignee->name ?? 'Belum ditugaskan' }}
+                                {{ $exception->assignee->name ?? __('exceptions.unassigned') }}
                             </td>
 
                             @if (auth()->user()->isAdmin() || auth()->user()->isOperator())
@@ -509,10 +565,10 @@
                                             @csrf
                                             @method('PATCH')
 
-                                            <label>Assign Operator</label>
+                                            <label>{{ __('exceptions.assign_operator') }}</label>
 
                                             <select name="assigned_to" required>
-                                                <option value="">Pilih Operator</option>
+                                                <option value="">{{ __('exceptions.choose_operator') }}</option>
                                                 @foreach ($operators as $operator)
                                                     <option value="{{ $operator->id }}"
                                                         {{ (int) $exception->assigned_to === (int) $operator->id ? 'selected' : '' }}>
@@ -522,7 +578,7 @@
                                             </select>
 
                                             <button type="submit" class="exception-btn">
-                                                Assign
+                                                {{ __('exceptions.assign') }}
                                             </button>
                                         </form>
                                     @endif
@@ -534,25 +590,25 @@
                                             @csrf
                                             @method('PATCH')
 
-                                            <label>Update Status</label>
+                                            <label>{{ __('exceptions.update_status') }}</label>
 
                                             <select name="status" required>
                                                 <option value="IN_PROGRESS"
                                                     {{ $exception->status === 'IN_PROGRESS' ? 'selected' : '' }}>
-                                                    IN PROGRESS
+                                                    {{ __('exceptions.statuses.IN_PROGRESS') }}
                                                 </option>
                                                 <option value="RESOLVED">
-                                                    RESOLVED
+                                                    {{ __('exceptions.statuses.RESOLVED') }}
                                                 </option>
                                             </select>
 
-                                            <label>Resolution Notes</label>
+                                            <label>{{ __('exceptions.resolution_notes') }}</label>
                                             <textarea name="resolution_notes"
                                                       maxlength="2000"
-                                                      placeholder="Isi catatan jika Exception diselesaikan..."></textarea>
+                                                      placeholder="{{ __('exceptions.resolution_placeholder') }}"></textarea>
 
                                             <button type="submit" class="exception-btn">
-                                                Update
+                                                {{ __('exceptions.update') }}
                                             </button>
                                         </form>
                                     @endif
@@ -563,8 +619,8 @@
                         <tr>
                             <td colspan="{{ auth()->user()->isAdmin() || auth()->user()->isOperator() ? 8 : 7 }}">
                                 <div class="exception-empty">
-                                    <strong>Belum Ada Exception</strong>
-                                    Tidak ada kendala pengiriman yang sesuai dengan filter saat ini.
+                                    <strong>{{ __('exceptions.empty_title') }}</strong>
+                                    {{ __('exceptions.empty_description') }}
                                 </div>
                             </td>
                         </tr>

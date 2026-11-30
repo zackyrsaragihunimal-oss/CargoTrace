@@ -1,6 +1,8 @@
 import './bootstrap';
 import './admin-dashboard';
 import './notifications';
+import './indonesia-map';
+import './jek-assistant';
 
 const sidebarLayout = document.querySelector('.app-layout');
 const sidebarToggle = document.getElementById('sidebarToggle');
@@ -21,13 +23,16 @@ if (sidebarLayout && sidebarToggle && sidebar) {
         // The sidebar still works when browser storage is unavailable.
     }
 
+    const showSidebarLabel = sidebarToggle.dataset.showLabel || 'Show sidebar';
+    const hideSidebarLabel = sidebarToggle.dataset.hideLabel || 'Hide sidebar';
+
     const updateSidebarButton = () => {
         const isCollapsed = sidebarLayout.classList.contains('is-sidebar-collapsed');
 
         sidebarToggle.setAttribute('aria-expanded', String(!isCollapsed));
         sidebarToggle.setAttribute(
             'aria-label',
-            isCollapsed ? 'Show sidebar' : 'Hide sidebar'
+            isCollapsed ? showSidebarLabel : hideSidebarLabel
         );
     };
 

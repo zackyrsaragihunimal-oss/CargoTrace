@@ -17,17 +17,27 @@ class EnsureUserIsActive
         $user = $request->user();
 
         if (! $user) {
+            if ($request->expectsJson() || $request->is('api/*')) {
+                return response()->json(['message' => 'Unauthenticated.'], 401);
+            }
+
             return redirect()->route('login');
         }
 
         if (! $user->is_active) {
+            if ($request->expectsJson() || $request->is('api/*')) {
+                $user->currentAccessToken()?->delete();
+
+                return response()->json(['message' => __('auth.inactive')], 403);
+            }
+
             Auth::logout();
 
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 
             return redirect()->route('login')->withErrors([
-                'email' => 'Akun Anda telah dinonaktifkan. Hubungi administrator.',
+                'email' => __('auth.inactive'),
             ]);
         }
 

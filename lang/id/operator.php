@@ -42,13 +42,18 @@ return [
     ],
 
     'actions' => [
+        'create_shipment' => 'Buat Pengiriman',
         'view_shipments' => 'Lihat Pengiriman',
         'manage_exceptions' => 'Kelola Kendala',
         'view_notifications' => 'Lihat Notifikasi',
     ],
+    'map_title' => 'Peta Pengiriman Terkait Tugas Saya',
 
     'severity' => [
+        'low' => 'Rendah',
         'medium' => 'Sedang',
+        'high' => 'Tinggi',
+        'critical' => 'Kritis',
     ],
 
     'exception_status' => [

@@ -8,6 +8,9 @@
     <a href="#shipments">{{ __('admin.recent_shipments') }}</a>
     <a href="#activities">{{ __('admin.recent_activities') }}</a>
     <a href="#management">{{ __('admin.system_management') }}</a>
+    <a href="{{ route('shipments.index') }}">{{ __('app.shipments') }}</a>
+    <a href="{{ route('shipments.create') }}">{{ __('app.create_shipment') }}</a>
+    <a href="{{ route('exceptions.index') }}">{{ __('app.exceptions') }}</a>
 @endsection
 
 @section('content')
@@ -1213,6 +1216,13 @@
         </div>
     </section>
 
+    <x-jek-assistant
+        role="admin"
+        :user-name="$user->name"
+        :metrics="['active' => $activeShipments, 'exceptions' => $openExceptions]"
+        mascot-path="images/CargoTrace_JEK_Mascot_Pack/04_Dashboard_Roles/jek-admin.png"
+    />
+
     <section class="ct-admin-stats" aria-label="{{ __('admin.platform_statistics') }}">
         <article class="ct-admin-stat">
             <div class="ct-admin-stat-top">
@@ -1367,6 +1377,14 @@
             </article>
         </div>
     </section>
+    <section class="ct-admin-section" aria-label="{{ __('admin.map_title') }}">
+        <x-indonesia-shipment-map
+            :shipments="$mapShipments"
+            :title="__('admin.map_title')"
+            :subtitle="__('admin.map_caption')"
+            height="360px"
+        />
+    </section>
     <section class="ct-admin-section" aria-labelledby="shipment-status-heading">
         <div class="ct-admin-section-heading">
             <h2 id="shipment-status-heading">{{ __('admin.shipment_status_overview') }}</h2>
@@ -1453,9 +1471,9 @@
                         <tbody>
                             @foreach ($recentActivities as $activity)
                                 <tr>
-                                    <td><span class="ct-admin-pill">{{ $activity->action }}</span></td>
+                                    <td><span class="ct-admin-pill">{{ \Illuminate\Support\Facades\Lang::has('admin.actions.' . $activity->action) ? __('admin.actions.' . $activity->action) : $activity->action }}</span></td>
                                     <td>{{ $activity->user?->name ?? __('admin.unknown_system') }}</td>
-                                    <td>{{ $activity->entity_type }} #{{ $activity->entity_id ?? '-' }}</td>
+                                    <td>{{ \Illuminate\Support\Facades\Lang::has('admin.entities.' . $activity->entity_type) ? __('admin.entities.' . $activity->entity_type) : $activity->entity_type }} #{{ $activity->entity_id ?? '-' }}</td>
                                     <td>{{ $activity->created_at?->format('d M Y H:i') ?? '-' }}</td>
                                 </tr>
                             @endforeach
@@ -1473,6 +1491,13 @@
         </div>
         <div class="ct-admin-panel">
             <div class="ct-admin-management">
+                <a class="ct-admin-management-link" href="{{ route('shipments.create') }}">
+                    <span>
+                        <strong>{{ __('admin.create_shipment') }}</strong>
+                        <small>{{ __('admin.create_shipment_desc') }}</small>
+                    </span>
+                    <span class="ct-admin-management-arrow" aria-hidden="true">&rarr;</span>
+                </a>
                 <a class="ct-admin-management-link" href="{{ route('shipments.index') }}">
                     <span>
                         <strong>{{ __('admin.manage_shipments') }}</strong>
