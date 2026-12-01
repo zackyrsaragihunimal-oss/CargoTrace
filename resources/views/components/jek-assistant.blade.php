@@ -38,7 +38,7 @@
             <div>
                 <div class="ct-jek-title-row">
                     <strong>{{ __('jek.assistant_name') }}</strong>
-                    <span class="ct-jek-badge">{{ __('jek.badge') }}</span>
+                    <span class="ct-jek-badge">{{ __('jek.badges.' . $role) }}</span>
                     <span class="ct-jek-badge ct-jek-badge-soft">{{ __('jek.info_mode_badge') }}</span>
                 </div>
                 <p class="ct-jek-greeting">{{ $greeting }}</p>

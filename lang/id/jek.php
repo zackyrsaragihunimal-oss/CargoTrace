@@ -3,6 +3,11 @@
 return [
     'assistant_name' => 'JEK Live Assistant',
     'badge' => 'Asisten Operasional',
+    'badges' => [
+        'admin' => 'Asisten Kendali',
+        'operator' => 'Asisten Operasional',
+        'customer' => 'Asisten Pelacakan',
+    ],
     'info_mode_badge' => 'Mode Informasi',
     'toggle_open' => 'Buka JEK Assistant',
     'toggle_close' => 'Tutup',

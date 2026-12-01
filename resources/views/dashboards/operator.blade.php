@@ -299,7 +299,7 @@
                             <tr>
                                 <td>
                                     <a href="{{ route('exceptions.index') }}">
-                                        {{ $exception->exception_code }}
+                                        {{ __('exceptions.codes.' . $exception->exception_code, [], app()->getLocale()) }}
                                     </a>
                                     <br>
                                     {{ $exception->title }}

@@ -47,6 +47,10 @@ return [
     'severity_label' => 'Severity Level',
     'save_exception' => 'Save Exception',
     'cancel' => 'Cancel',
+    'codes' => [
+        'DOCUMENTATION_ISSUE' => 'Documentation Issue',
+        'DEPARTURE_DELAY' => 'Departure Delay',
+    ],
     'statuses' => [
         'OPEN' => 'Open',
         'IN_PROGRESS' => 'In Progress',

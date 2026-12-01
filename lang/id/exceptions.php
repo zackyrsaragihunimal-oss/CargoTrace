@@ -47,6 +47,10 @@ return [
     'severity_label' => 'Tingkat Keparahan',
     'save_exception' => 'Simpan Kendala',
     'cancel' => 'Batal',
+    'codes' => [
+        'DOCUMENTATION_ISSUE' => 'Masalah Dokumentasi',
+        'DEPARTURE_DELAY' => 'Keterlambatan Keberangkatan',
+    ],
     'statuses' => [
         'OPEN' => 'Terbuka',
         'IN_PROGRESS' => 'Sedang Ditangani',

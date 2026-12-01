@@ -3,6 +3,11 @@
 return [
     'assistant_name' => 'JEK Live Assistant',
     'badge' => 'Operations Assistant',
+    'badges' => [
+        'admin' => 'Control Assistant',
+        'operator' => 'Operations Assistant',
+        'customer' => 'Tracking Assistant',
+    ],
     'info_mode_badge' => 'Information Mode',
     'toggle_open' => 'Open JEK Assistant',
     'toggle_close' => 'Close',
