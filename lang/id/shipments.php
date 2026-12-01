@@ -179,6 +179,7 @@ return [
     ],
     'errors' => [
         'forbidden' => 'Anda tidak memiliki akses ke pengiriman ini.',
+        'cannot_delete_with_history' => 'Pengiriman tidak dapat dihapus karena sudah memiliki riwayat pelacakan atau kendala.',
         'event_required' => 'Jenis aktivitas wajib dipilih.',
         'event_invalid' => 'Jenis aktivitas pelacakan tidak valid.',
         'event_time_required' => 'Waktu aktivitas wajib diisi.',
@@ -190,5 +191,8 @@ return [
     'success' => [
         'created' => 'Pengiriman berhasil ditambahkan dengan nomor :number.',
         'tracking_updated' => 'Pembaruan pelacakan berhasil disimpan.',
+        'updated' => 'Informasi pengiriman berhasil diperbarui.',
+        'deleted' => 'Pengiriman berhasil dihapus.',
+        'operator_assigned' => 'Operator berhasil ditugaskan.',
     ],
 ];

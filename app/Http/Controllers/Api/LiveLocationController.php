@@ -14,11 +14,17 @@ class LiveLocationController extends Controller
      */
     public function store(Request $request, Shipment $shipment)
     {
-        $validated = $request->validate([
-            'latitude' => ['required', 'numeric', 'between:-90,90'],
-            'longitude' => ['required', 'numeric', 'between:-180,180'],
-        ]);
+        // Authorization: only admin or assigned operator may update live location
+        $user = $request->user();
+        if (!($user->isAdmin() || ($user->isOperator() && $shipment->operator_id === $user->id))) {
+            return response()->json(['message' => __('shipments.errors.forbidden')], 403);
+        }
 
+
+        $validated = $request->validate([
+            'latitude' => ['required','numeric','between:-90,90'],
+            'longitude' => ['required','numeric','between:-180,180'],
+        ]);
         $shipment->current_lat = $validated['latitude'];
         $shipment->current_lng = $validated['longitude'];
         $shipment->save();

@@ -275,7 +275,12 @@ class LocationSeeder extends Seeder
             ],
         ];
 
-        foreach ($locations as $location) {
+// After defining all locations, filter to keep only Indonesian entries
+        $indonesianLocations = array_filter($locations, function ($loc) {
+            return $loc['country'] === 'Indonesia';
+        });
+
+        foreach ($indonesianLocations as $location) {
             Location::updateOrCreate(
                 ['code' => $location['code']],
                 $location

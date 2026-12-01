@@ -3,13 +3,13 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Carrier extends Model
 {
-    /**
-     * Kolom yang boleh diisi.
-     */
+    use HasFactory;
+
     protected $fillable = [
         'code',
         'name',
@@ -19,9 +19,6 @@ class Carrier extends Model
         'is_active',
     ];
 
-    /**
-     * Konversi tipe data.
-     */
     protected function casts(): array
     {
         return [
@@ -29,9 +26,6 @@ class Carrier extends Model
         ];
     }
 
-    /**
-     * Relasi ke seluruh pengiriman milik carrier.
-     */
     public function shipments(): HasMany
     {
         return $this->hasMany(Shipment::class);

@@ -179,6 +179,7 @@ return [
     ],
     'errors' => [
         'forbidden' => 'You are not authorized to access this shipment.',
+        'cannot_delete_with_history' => 'This shipment cannot be deleted because it already has tracking history or exceptions.',
         'event_required' => 'An activity type must be selected.',
         'event_invalid' => 'The tracking activity type is invalid.',
         'event_time_required' => 'The activity time is required.',
@@ -190,5 +191,8 @@ return [
     'success' => [
         'created' => 'Shipment successfully created with number :number.',
         'tracking_updated' => 'Tracking update saved successfully.',
+        'updated' => 'Shipment information updated successfully.',
+        'deleted' => 'Shipment deleted successfully.',
+        'operator_assigned' => 'Operator assigned successfully.',
     ],
 ];

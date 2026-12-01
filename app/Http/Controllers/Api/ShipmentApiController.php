@@ -31,13 +31,15 @@ class ShipmentApiController extends Controller
 
         if ($user->isCustomer()) {
             $query->where('customer_id', $user->id);
+        } elseif ($user->isOperator()) {
+            $query->where('operator_id', $user->id);
         }
 
         if ($request->filled('search')) {
             $search = $request->input('search');
             $query->where(function ($q) use ($search) {
                 $q->where('shipment_number', 'like', "%{$search}%")
-                    ->orWhere('cargo_type', 'like', "%{$search}%");
+                  ->orWhere('cargo_type', 'like', "%{$search}%");
             });
         }
 
@@ -51,7 +53,7 @@ class ShipmentApiController extends Controller
 
         if ($request->boolean('delayed')) {
             $query->whereNotIn('current_status', ['DELIVERED', 'CANCELLED'])
-                ->whereRaw('COALESCE(estimated_arrival_at, expected_arrival_at) < ?', [now()]);
+                  ->whereRaw('COALESCE(estimated_arrival_at, expected_arrival_at) < ?', [now()]);
         }
 
         $perPage = min(50, max(1, $request->integer('per_page', 10)));
@@ -68,23 +70,11 @@ class ShipmentApiController extends Controller
         AdminDashboardStatsService $adminDashboardStatsService
     ): JsonResponse {
         $validated = $request->validate([
-            'customer_id' => [
-                'required',
-                Rule::exists('users', 'id')->where('role', 'customer')->where('is_active', true),
-            ],
-            'carrier_id' => [
-                'required',
-                Rule::exists('carriers', 'id')->where('is_active', true),
-            ],
-            'origin_location_id' => [
-                'required',
-                Rule::exists('locations', 'id')->where('is_active', true),
-            ],
-            'destination_location_id' => [
-                'required',
-                'different:origin_location_id',
-                Rule::exists('locations', 'id')->where('is_active', true),
-            ],
+            'customer_id' => ['required', Rule::exists('users', 'id')->where('role', 'customer')->where('is_active', true)],
+            'carrier_id' => ['required', Rule::exists('carriers', 'id')->where('is_active', true)],
+            'origin_location_id' => ['required', Rule::exists('locations', 'id')->where('is_active', true)],
+            'destination_location_id' => ['required', 'different:origin_location_id', Rule::exists('locations', 'id')->where('is_active', true)],
+            'operator_id' => ['nullable', Rule::exists('users', 'id')->where('role', 'operator')->where('is_active', true)],
             'cargo_type' => ['required', 'string', 'max:100'],
             'total_weight_kg' => ['nullable', 'numeric', 'min:0.001'],
             'total_volume_m3' => ['nullable', 'numeric', 'min:0.001'],
@@ -96,13 +86,7 @@ class ShipmentApiController extends Controller
             $shipmentNumber = 'CT-' . now()->format('Ymd') . '-' . strtoupper(bin2hex(random_bytes(3)));
         } while (Shipment::where('shipment_number', $shipmentNumber)->exists());
 
-        $shipment = DB::transaction(function () use (
-            $validated,
-            $request,
-            $shipmentNumber,
-            $auditLogService,
-            $notificationService
-        ) {
+        $shipment = DB::transaction(function () use ($validated, $request, $shipmentNumber, $auditLogService, $notificationService) {
             $shipment = Shipment::create([
                 'shipment_number' => $shipmentNumber,
                 'customer_id' => $validated['customer_id'],
@@ -115,36 +99,23 @@ class ShipmentApiController extends Controller
                 'expected_departure_at' => $validated['expected_departure_at'],
                 'expected_arrival_at' => $validated['expected_arrival_at'],
                 'estimated_arrival_at' => $validated['expected_arrival_at'],
+                'operator_id' => $request->user()->isAdmin() && array_key_exists('operator_id', $validated) ? $validated['operator_id'] : null,
                 'current_status' => 'CREATED',
                 'created_by' => $request->user()->id,
                 'updated_by' => $request->user()->id,
             ]);
 
-            $auditLogService->record(
-                $request,
-                'SHIPMENT_CREATED',
-                'Shipment',
-                $shipment->id,
-                null,
-                [
-                    'shipment_number' => $shipment->shipment_number,
-                    'customer_id' => $shipment->customer_id,
-                    'carrier_id' => $shipment->carrier_id,
-                    'current_status' => $shipment->current_status,
-                ]
-            );
+            $auditLogService->record($request, 'SHIPMENT_CREATED', 'Shipment', $shipment->id, null, [
+                'shipment_number' => $shipment->shipment_number,
+                'customer_id' => $shipment->customer_id,
+                'carrier_id' => $shipment->carrier_id,
+                'current_status' => $shipment->current_status,
+            ]);
 
-            $notificationService->send(
-                $shipment->customer,
-                $shipment,
-                'SHIPMENT_CREATED',
-                'Shipment baru telah dibuat',
-                'Shipment ' . $shipment->shipment_number . ' telah dibuat dan menunggu proses berikutnya.',
-                [
-                    'shipment_number' => $shipment->shipment_number,
-                    'current_status' => $shipment->current_status,
-                ]
-            );
+            $notificationService->send($shipment->customer, $shipment, 'SHIPMENT_CREATED', 'Shipment baru telah dibuat', 'Shipment '.$shipment->shipment_number.' telah dibuat dan menunggu proses berikutnya.', [
+                'shipment_number' => $shipment->shipment_number,
+                'current_status' => $shipment->current_status,
+            ]);
 
             $admins = User::query()
                 ->where('role', 'admin')
@@ -153,18 +124,11 @@ class ShipmentApiController extends Controller
                 ->get();
 
             foreach ($admins as $admin) {
-                $notificationService->send(
-                    $admin,
-                    $shipment,
-                    'SHIPMENT_CREATED',
-                    'Shipment baru dibuat',
-                    'Shipment ' . $shipment->shipment_number . ' telah dibuat untuk customer ' . $shipment->customer->name . '.',
-                    [
-                        'shipment_number' => $shipment->shipment_number,
-                        'customer_id' => $shipment->customer_id,
-                        'current_status' => $shipment->current_status,
-                    ]
-                );
+                $notificationService->send($admin, $shipment, 'SHIPMENT_CREATED', 'Shipment baru dibuat', 'Shipment '.$shipment->shipment_number.' telah dibuat untuk customer '.$shipment->customer->name.'.', [
+                    'shipment_number' => $shipment->shipment_number,
+                    'customer_id' => $shipment->customer_id,
+                    'current_status' => $shipment->current_status,
+                ]);
             }
 
             return $shipment;
@@ -178,15 +142,15 @@ class ShipmentApiController extends Controller
         ], 201);
     }
 
-    public function show(
-        Request $request,
-        Shipment $shipment,
-        ShipmentMapService $shipmentMapService,
-        ExternalWeatherService $externalWeatherService
-    ): JsonResponse {
+    public function show(Request $request, Shipment $shipment, ShipmentMapService $shipmentMapService, ExternalWeatherService $externalWeatherService): JsonResponse
+    {
         $user = $request->user();
 
         if ($user->isCustomer() && $shipment->customer_id !== $user->id) {
+            return response()->json(['message' => __('shipments.errors.forbidden')], 403);
+        }
+
+        if ($user->isOperator() && $shipment->operator_id !== $user->id) {
             return response()->json(['message' => __('shipments.errors.forbidden')], 403);
         }
 
@@ -201,12 +165,8 @@ class ShipmentApiController extends Controller
         ]);
 
         $weather = $externalWeatherService->getConditionsForCoordinates(
-            $shipment->destinationLocation?->latitude !== null
-                ? (float) $shipment->destinationLocation->latitude
-                : null,
-            $shipment->destinationLocation?->longitude !== null
-                ? (float) $shipment->destinationLocation->longitude
-                : null,
+            $shipment->destinationLocation?->latitude !== null ? (float) $shipment->destinationLocation->latitude : null,
+            $shipment->destinationLocation?->longitude !== null ? (float) $shipment->destinationLocation->longitude : null,
             $shipment->destinationLocation?->city
         );
 
@@ -217,11 +177,14 @@ class ShipmentApiController extends Controller
         ]);
     }
 
-    public function update(
-        Request $request,
-        Shipment $shipment,
-        AuditLogService $auditLogService
-    ): JsonResponse {
+    public function update(Request $request, Shipment $shipment, AuditLogService $auditLogService): JsonResponse
+    {
+        // Only admins may update shipment metadata via this endpoint
+        $user = $request->user();
+        if (! $user->isAdmin()) {
+            return response()->json(['message' => __('shipments.errors.forbidden')], 403);
+        }
+
         $validated = $request->validate([
             'cargo_type' => ['sometimes', 'required', 'string', 'max:100'],
             'total_weight_kg' => ['nullable', 'numeric', 'min:0.001'],
@@ -230,10 +193,8 @@ class ShipmentApiController extends Controller
             'expected_arrival_at' => ['sometimes', 'required', 'date'],
         ]);
 
-        if (
-            isset($validated['expected_departure_at'], $validated['expected_arrival_at']) &&
-            strtotime($validated['expected_arrival_at']) <= strtotime($validated['expected_departure_at'])
-        ) {
+        if (isset($validated['expected_departure_at'], $validated['expected_arrival_at']) &&
+            strtotime($validated['expected_arrival_at']) <= strtotime($validated['expected_departure_at'])) {
             return response()->json([
                 'message' => __('shipments.validation.arrival_after'),
                 'errors' => ['expected_arrival_at' => [__('shipments.validation.arrival_after')]],
@@ -255,19 +216,16 @@ class ShipmentApiController extends Controller
         );
 
         return response()->json([
-            'message' => 'Shipment updated successfully.',
+            'message' => __('shipments.success.updated'),
             'data' => $shipment->fresh(['customer', 'carrier', 'originLocation', 'destinationLocation']),
-        ]);
+        ], 200);
     }
 
-    public function destroy(
-        Request $request,
-        Shipment $shipment,
-        AuditLogService $auditLogService
-    ): JsonResponse {
+    public function destroy(Request $request, Shipment $shipment, AuditLogService $auditLogService): JsonResponse
+    {
         if ($shipment->trackingEvents()->exists() || $shipment->exceptions()->exists()) {
             return response()->json([
-                'message' => 'Cannot delete shipment that already has tracking events or exceptions.',
+                'message' => __('shipments.errors.cannot_delete_with_history'),
             ], 422);
         }
 
@@ -289,7 +247,59 @@ class ShipmentApiController extends Controller
         );
 
         return response()->json([
-            'message' => 'Shipment deleted successfully.',
+            'message' => __('shipments.success.deleted'),
+        ], 200);
+    }
+
+    /** Assign or change operator for a shipment (admin only). */
+    public function assignOperator(
+        Request $request,
+        Shipment $shipment,
+        AuditLogService $auditLogService
+    ): JsonResponse {
+        $user = $request->user();
+
+        if (! $user->isAdmin()) {
+            return response()->json(['message' => __('shipments.errors.forbidden')], 403);
+        }
+
+        $validated = $request->validate([
+            'operator_id' => [
+                'nullable',
+                Rule::exists('users', 'id')->where('role', 'operator')->where('is_active', true),
+            ],
         ]);
+
+        $oldOperatorId = $shipment->operator_id;
+        $newOperatorId = $validated['operator_id'] ?? null;
+
+        $shipment = DB::transaction(function () use (
+            $request,
+            $shipment,
+            $oldOperatorId,
+            $newOperatorId,
+            $auditLogService
+        ) {
+            if ($oldOperatorId !== $newOperatorId) {
+                $shipment->operator_id = $newOperatorId;
+                $shipment->save();
+
+                $auditLogService->record(
+                    $request,
+                    'SHIPMENT_OPERATOR_ASSIGNED',
+                    'Shipment',
+                    $shipment->id,
+                    ['operator_id' => $oldOperatorId],
+                    ['operator_id' => $newOperatorId]
+                );
+            }
+
+            return $shipment;
+        });
+
+        return response()->json([
+            'message' => __('shipments.success.operator_assigned'),
+            'data' => $shipment->load(['customer', 'carrier', 'originLocation', 'destinationLocation']),
+        ], 200);
     }
 }

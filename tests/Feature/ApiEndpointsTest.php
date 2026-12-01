@@ -101,12 +101,10 @@ class ApiEndpointsTest extends TestCase
             ->assertOk()
             ->assertJsonPath('map.tracking_mode', 'event_based');
 
-        // Operator can update it, admin can delete it while unused.
+        // Operator should NOT be able to update shipments via generic endpoint.
         Sanctum::actingAs($operator);
         $this->patchJson("/api/shipments/{$shipmentId}", ['cargo_type' => 'Cold Chain'])
-            ->assertOk()
-            ->assertJsonPath('data.cargo_type', 'Cold Chain');
-
+            ->assertForbidden();
         Sanctum::actingAs($admin);
         $this->deleteJson("/api/shipments/{$shipmentId}")->assertOk();
     }
@@ -176,6 +174,83 @@ class ApiEndpointsTest extends TestCase
         ])->assertOk()->assertJsonPath('data.status', 'RESOLVED');
     }
 
+    public function test_admin_cannot_delete_shipments_with_tracking_or_exception_history(): void
+    {
+        $admin = $this->makeUser('admin');
+        $customer = $this->makeUser('customer');
+
+        Sanctum::actingAs($admin);
+
+        $carrierId = $this->postJson('/api/carriers', [
+            'code' => 'C-HISTORY',
+            'name' => 'History Test Carrier',
+        ])->assertCreated()->json('data.id');
+
+        $originId = $this->postJson('/api/locations', [
+            'code' => 'HIS-ORG',
+            'name' => 'History Origin',
+            'location_type' => 'PORT',
+            'city' => 'Makassar',
+            'country' => 'Indonesia',
+        ])->assertCreated()->json('data.id');
+
+        $destinationId = $this->postJson('/api/locations', [
+            'code' => 'HIS-DST',
+            'name' => 'History Destination',
+            'location_type' => 'HUB',
+            'city' => 'Balikpapan',
+            'country' => 'Indonesia',
+        ])->assertCreated()->json('data.id');
+
+        $shipmentData = [
+            'customer_id' => $customer->id,
+            'carrier_id' => $carrierId,
+            'origin_location_id' => $originId,
+            'destination_location_id' => $destinationId,
+            'cargo_type' => 'Industrial Parts',
+            'expected_departure_at' => '2026-11-28 08:00:00',
+            'expected_arrival_at' => '2026-11-30 12:00:00',
+            'estimated_arrival_at' => '2026-11-30 12:00:00',
+            'current_status' => 'CREATED',
+        ];
+
+        $trackingShipment = Shipment::create(array_merge($shipmentData, [
+            'shipment_number' => 'CT-HISTORY-TRACKING',
+        ]));
+
+        \App\Models\TrackingEvent::create([
+            'shipment_id' => $trackingShipment->id,
+            'event_type' => 'BOOKING',
+            'status' => 'BOOKED',
+            'event_at' => '2026-11-28 07:30:00',
+            'location_name' => 'Makassar',
+        ]);
+
+        $exceptionShipment = Shipment::create(array_merge($shipmentData, [
+            'shipment_number' => 'CT-HISTORY-EXCEPTION',
+        ]));
+
+        \App\Models\ShipmentException::create([
+            'shipment_id' => $exceptionShipment->id,
+            'exception_code' => 'PORT_CONGESTION',
+            'title' => 'Port congestion',
+            'detected_at' => '2026-11-28 09:00:00',
+        ]);
+
+        $this->deleteJson("/api/shipments/{$trackingShipment->id}")
+            ->assertUnprocessable();
+
+        $this->assertDatabaseHas('shipments', [
+            'id' => $trackingShipment->id,
+        ]);
+
+        $this->deleteJson("/api/shipments/{$exceptionShipment->id}")
+            ->assertUnprocessable();
+
+        $this->assertDatabaseHas('shipments', [
+            'id' => $exceptionShipment->id,
+        ]);
+    }
     private function makeUser(string $role): User
     {
         $user = User::factory()->create();

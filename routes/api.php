@@ -29,9 +29,15 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
     Route::get('/shipments/{shipment}', [ShipmentApiController::class, 'show'])
         ->middleware('role:admin,operator,customer');
     Route::match(['put', 'patch'], '/shipments/{shipment}', [ShipmentApiController::class, 'update'])
-        ->middleware('role:admin,operator');
-    Route::delete('/shipments/{shipment}', [ShipmentApiController::class, 'destroy'])
         ->middleware('role:admin');
+    Route::delete('/shipments/{shipment}', [ShipmentApiController::class, 'destroy'])
+            ->middleware('role:admin');
+
+        // Assign or change operator (admin only)
+        Route::post('/shipments/{shipment}/assign-operator', [ShipmentApiController::class, 'assignOperator'])
+            ->middleware('role:admin');
+
+
 
     // Tracking
     Route::get('/shipments/{shipment}/tracking', [TrackingApiController::class, 'index'])
@@ -47,9 +53,13 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
     Route::get('/carriers', [ResourceApiController::class, 'carriers']);
     Route::post('/carriers', [ResourceApiController::class, 'storeCarrier'])
         ->middleware('role:admin');
+
+
     Route::get('/locations', [ResourceApiController::class, 'locations']);
     Route::post('/locations', [ResourceApiController::class, 'storeLocation'])
         ->middleware('role:admin');
+
+
 
     // Exceptions
     Route::get('/shipments/{shipment}/exceptions', [ExceptionApiController::class, 'index'])

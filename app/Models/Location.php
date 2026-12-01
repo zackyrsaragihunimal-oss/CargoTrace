@@ -3,10 +3,14 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use App\Models\Shipment;
 
 class Location extends Model
 {
+    use HasFactory;
+
     /** Kolom yang boleh diisi. */
     protected $fillable = [
         'code',

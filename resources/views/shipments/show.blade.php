@@ -13,6 +13,62 @@
 
 @section('content')
 
+    @php
+        // Load active operators for admin UI
+        $operators = \App\Models\User::where('role', 'operator')
+            ->where('is_active', true)
+            ->orderBy('name')
+            ->get();
+    @endphp
+
+    @if(auth()->user()->isAdmin() && auth()->user()->is_active)
+        <div class="ct-panel">
+            <div class="ct-panel-heading">
+                <h3>{{ __('admin.assign_operator') }}</h3>
+            </div>
+            <form id="assign-operator-form" method="POST" action="{{ url('/api/shipments/' . $shipment->id . '/assign-operator') }}">
+                @csrf
+                <label for="operator_id">{{ __('admin.select_operator') }}</label>
+                <select name="operator_id" id="operator_id">
+                    <option value="">-- {{ __('admin.no_operator') }} --</option>
+                    @foreach($operators as $op)
+                        <option value="{{ $op->id }}" {{ $shipment->operator_id == $op->id ? 'selected' : '' }}>
+                            {{ $op->name }} (ID: {{ $op->id }})
+                        </option>
+                    @endforeach
+                </select>
+                <button type="submit" class="shipment-create-btn">{{ __('admin.assign_button') }}</button>
+            </form>
+            <div id="assign-operator-result" style="margin-top:10px;"></div>
+        </div>
+        <script>
+            document.getElementById('assign-operator-form').addEventListener('submit', async function(e) {
+                e.preventDefault();
+                const form = e.target;
+                const data = new FormData(form);
+                const response = await fetch(form.action, {
+                    method: 'POST',
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                        'Accept': 'application/json',
+                    },
+                    body: data,
+                    credentials: 'same-origin'
+                });
+                const resultDiv = document.getElementById('assign-operator-result');
+                if (response.ok) {
+                    const json = await response.json();
+                    resultDiv.innerHTML = `<span style="color:green;">{{ __('admin.assign_success') }}</span>`;
+                    // Optionally update UI (e.g., reload page)
+                } else {
+                    const err = await response.json();
+                    resultDiv.innerHTML = `<span style="color:red;">${err.message || 'Error'}</span>`;
+                }
+            });
+        </script>
+    @endif
+
 <style>
     .ct-detail {
         width: 100%;

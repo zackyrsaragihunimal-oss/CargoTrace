@@ -319,21 +319,21 @@ class DemoShipmentSeeder extends Seeder
             ]
         );
 
-        // 5. Global Route: Jakarta -> Rotterdam via Singapore & Dubai (IN_TRANSIT)
-        if ($rtm && $sin && $dxb) {
+        // 5. Demo Route: Jakarta -> Surabaya (IN_TRANSIT)
+        if ($sby) {
             $s5 = Shipment::firstOrCreate(
-                ['shipment_number' => 'CT-GLOBAL-2026-005'],
+                ['shipment_number' => 'CT-DEMO-2026-005'],
                 [
                     'customer_id' => $customerUdin->id,
                     'carrier_id' => $carrier3->id,
                     'origin_location_id' => $jkt->id,
-                    'destination_location_id' => $rtm->id,
+                    'destination_location_id' => $sby->id,
                     'cargo_type' => 'Komoditas Ekspor & Kopi Nusantara',
                     'total_weight_kg' => 1450.000,
                     'total_volume_m3' => 12.500,
                     'expected_departure_at' => $now->copy()->subDays(6)->setTime(10, 0),
-                    'expected_arrival_at' => $now->copy()->addDays(9)->setTime(14, 0),
-                    'estimated_arrival_at' => $now->copy()->addDays(9)->setTime(14, 0),
+                    'expected_arrival_at' => $now->copy()->addDays(2)->setTime(14, 0),
+                    'estimated_arrival_at' => $now->copy()->addDays(2)->setTime(14, 0),
                     'actual_departure_at' => $now->copy()->subDays(6)->setTime(10, 15),
                     'current_status' => 'IN_TRANSIT',
                     'created_by' => $admin?->id,
@@ -353,31 +353,19 @@ class DemoShipmentSeeder extends Seeder
                     'latitude' => $jkt->latitude,
                     'longitude' => $jkt->longitude,
                     'location_name' => 'Jakarta',
-                    'description' => 'Kapal kontainer berangkat dari Tanjung Priok menuju rute Eropa.',
+                    'description' => 'Kapal kontainer berangkat dari Tanjung Priok.',
                 ]);
                 TrackingEvent::create([
                     'shipment_id' => $s5->id,
-                    'location_id' => $sin->id,
+                    'location_id' => $sby->id,
                     'created_by' => $actorId,
                     'event_type' => 'ARRIVAL',
                     'status' => 'IN_TRANSIT',
-                    'event_at' => $now->copy()->subDays(4)->setTime(18, 0),
-                    'latitude' => $sin->latitude,
-                    'longitude' => $sin->longitude,
-                    'location_name' => 'Singapore',
-                    'description' => 'Transshipment kontainer di PSA Port of Singapore.',
-                ]);
-                TrackingEvent::create([
-                    'shipment_id' => $s5->id,
-                    'location_id' => $dxb->id,
-                    'created_by' => $actorId,
-                    'event_type' => 'ARRIVAL',
-                    'status' => 'IN_TRANSIT',
-                    'event_at' => $now->copy()->subDays(1)->setTime(9, 30),
-                    'latitude' => $dxb->latitude,
-                    'longitude' => $dxb->longitude,
-                    'location_name' => 'Dubai',
-                    'description' => 'Transit di Jebel Ali Port Dubai sebelum melanjutkan ke Rotterdam.',
+                    'event_at' => $now->copy()->addDays(2)->setTime(14, 0),
+                    'latitude' => $sby->latitude,
+                    'longitude' => $sby->longitude,
+                    'location_name' => 'Surabaya',
+                    'description' => 'Kapal tiba di Pelabuhan Tanjung Perak.',
                 ]);
             }
         }
