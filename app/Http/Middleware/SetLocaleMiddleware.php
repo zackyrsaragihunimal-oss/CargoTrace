@@ -10,27 +10,29 @@ use Symfony\Component\HttpFoundation\Response;
 class SetLocaleMiddleware
 {
     /**
-     * Mengatur bahasa aplikasi berdasarkan preferensi pengguna.
+     * Mengatur bahasa aplikasi berdasarkan preferensi pengguna, session, atau header API.
      */
     public function handle(Request $request, Closure $next): Response
     {
         $supportedLanguages = ['id', 'en'];
 
-        // Bahasa default untuk pengunjung.
-        $locale = $request->session()->get('locale', 'id');
+        $locale = config('app.locale', 'id');
 
-        // Preferensi akun menjadi prioritas ketika pengguna login.
-        $user = $request->user();
-
-        if ($user) {
-            $preferredLanguage = $user->preferred_language;
-
-            $locale = in_array($preferredLanguage, $supportedLanguages, true)
-                ? $preferredLanguage
-                : 'id';
+        if ($request->hasSession() && $request->session()->has('locale')) {
+            $locale = $request->session()->get('locale');
+        } elseif ($request->is('api/*')) {
+            $headerLang = $request->getPreferredLanguage($supportedLanguages);
+            if ($headerLang && $request->hasHeader('Accept-Language')) {
+                $locale = $headerLang;
+            }
         }
 
-        // Pastikan hanya bahasa yang didukung yang digunakan.
+        // Preferensi akun menjadi prioritas ketika pengguna terautentikasi.
+        $user = $request->user();
+        if ($user && in_array($user->preferred_language, $supportedLanguages, true)) {
+            $locale = $user->preferred_language;
+        }
+
         if (! in_array($locale, $supportedLanguages, true)) {
             $locale = 'id';
         }

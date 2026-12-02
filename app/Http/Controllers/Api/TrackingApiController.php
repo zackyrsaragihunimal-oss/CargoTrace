@@ -22,7 +22,7 @@ class TrackingApiController extends Controller
     {
         $user = $request->user();
 
-        if ($user->isCustomer() && $shipment->customer_id !== $user->id) {
+        if (! $user->can('view', $shipment)) {
             return response()->json(['message' => __('shipments.errors.forbidden')], 403);
         }
 
@@ -47,6 +47,10 @@ class TrackingApiController extends Controller
         NotificationService $notificationService,
         AdminDashboardStatsService $adminDashboardStatsService
     ): JsonResponse {
+        if (! $request->user()->can('updateTracking', $shipment)) {
+            return response()->json(['message' => __('shipments.errors.forbidden')], 403);
+        }
+
         $validated = $request->validate([
             'event_type' => [
                 'required',

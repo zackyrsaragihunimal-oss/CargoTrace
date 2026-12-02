@@ -6,7 +6,6 @@ use App\Events\AdminDashboardStatsUpdated;
 use App\Http\Controllers\Controller;
 use App\Models\Shipment;
 use App\Models\ShipmentException;
-use App\Models\User;
 use App\Services\AdminDashboardStatsService;
 use App\Services\AuditLogService;
 use App\Services\NotificationService;
@@ -21,13 +20,25 @@ class ExceptionApiController extends Controller
     {
         $user = $request->user();
 
-        if ($user->isCustomer() && $shipment->customer_id !== $user->id) {
-            return response()->json(['message' => __('shipments.errors.forbidden')], 403);
+        $canViewShipment = $user->can('view', $shipment);
+
+        // Operator boleh melihat exception yang ditugaskan langsung kepadanya.
+        $hasDirectlyAssignedException = $user->isOperator()
+            && $shipment->exceptions()
+                ->where('assigned_to', $user->id)
+                ->exists();
+
+        if (! $canViewShipment && ! $hasDirectlyAssignedException) {
+            return response()->json([
+                'message' => __('shipments.errors.forbidden'),
+            ], 403);
         }
 
-        $query = $shipment->exceptions()->with(['reporter:id,name', 'assignee:id,name']);
+        $query = $shipment->exceptions()
+            ->with(['reporter:id,name', 'assignee:id,name']);
 
-        if ($user->isOperator()) {
+        // Operator yang bukan pemilik shipment hanya melihat tugasnya.
+        if ($user->isOperator() && ! $canViewShipment) {
             $query->where('assigned_to', $user->id);
         }
 
@@ -45,6 +56,12 @@ class ExceptionApiController extends Controller
         AdminDashboardStatsService $adminDashboardStatsService
     ): JsonResponse {
         $user = $request->user();
+
+        if (! $user->can('reportException', $shipment)) {
+            return response()->json([
+                'message' => __('shipments.errors.forbidden'),
+            ], 403);
+        }
 
         $validated = $request->validate([
             'exception_code' => ['required', 'string', 'max:50'],
@@ -73,7 +90,9 @@ class ExceptionApiController extends Controller
                 'assigned_to' => $user->isOperator() ? $user->id : null,
                 'exception_code' => $normalizedCode,
                 'title' => trim($validated['title']),
-                'description' => ! empty($validated['description']) ? trim($validated['description']) : null,
+                'description' => ! empty($validated['description'])
+                    ? trim($validated['description'])
+                    : null,
                 'severity' => $validated['severity'],
                 'status' => 'OPEN',
                 'detected_at' => now(),
@@ -111,7 +130,9 @@ class ExceptionApiController extends Controller
             return $exception;
         });
 
-        AdminDashboardStatsUpdated::dispatch($adminDashboardStatsService->getStats());
+        AdminDashboardStatsUpdated::dispatch(
+            $adminDashboardStatsService->getStats()
+        );
 
         return response()->json([
             'message' => __('exceptions.success.created'),
@@ -128,27 +149,48 @@ class ExceptionApiController extends Controller
     ): JsonResponse {
         $user = $request->user();
 
-        if ($user->isOperator() && (int) $exception->assigned_to !== (int) $user->id) {
-            return response()->json(['message' => __('exceptions.errors.not_assigned')], 403);
+        if (! $user->can('update', $exception)) {
+            return response()->json([
+                'message' => __('exceptions.errors.not_assigned'),
+            ], 403);
         }
 
         $validated = $request->validate([
             'status' => ['required', Rule::in(['IN_PROGRESS', 'RESOLVED'])],
-            'resolution_notes' => ['required_if:status,RESOLVED', 'nullable', 'string', 'max:2000'],
+            'resolution_notes' => [
+                'required_if:status,RESOLVED',
+                'nullable',
+                'string',
+                'max:2000',
+            ],
         ]);
 
         if ($exception->status === 'RESOLVED') {
-            return response()->json(['message' => __('exceptions.errors.resolved_update')], 403);
+            return response()->json([
+                'message' => __('exceptions.errors.resolved_update'),
+            ], 403);
         }
 
         $updated = DB::transaction(function () use (
             $request,
+            $user,
             $exception,
             $validated,
             $auditLogService,
             $notificationService
         ) {
-            $lockedException = ShipmentException::query()->lockForUpdate()->findOrFail($exception->id);
+            $lockedException = ShipmentException::query()
+                ->lockForUpdate()
+                ->findOrFail($exception->id);
+
+            if (! $user->isAdmin()
+                && (int) $lockedException->assigned_to !== (int) $user->id) {
+                abort(403, __('exceptions.errors.not_assigned'));
+            }
+
+            if ($lockedException->status === 'RESOLVED') {
+                abort(403, __('exceptions.errors.resolved_update'));
+            }
 
             $oldValues = [
                 'status' => $lockedException->status,
@@ -156,6 +198,7 @@ class ExceptionApiController extends Controller
             ];
 
             $lockedException->status = $validated['status'];
+
             if ($validated['status'] === 'RESOLVED') {
                 $lockedException->resolution_notes = $validated['resolution_notes'];
                 $lockedException->resolved_at = now();
@@ -163,6 +206,7 @@ class ExceptionApiController extends Controller
                 $lockedException->resolution_notes = null;
                 $lockedException->resolved_at = null;
             }
+
             $lockedException->save();
 
             $auditLogService->record(
@@ -179,6 +223,7 @@ class ExceptionApiController extends Controller
 
             if ($validated['status'] === 'RESOLVED') {
                 $lockedException->loadMissing('shipment.customer');
+
                 if ($lockedException->shipment?->customer) {
                     $notificationService->send(
                         $lockedException->shipment->customer,
@@ -197,7 +242,9 @@ class ExceptionApiController extends Controller
             return $lockedException;
         });
 
-        AdminDashboardStatsUpdated::dispatch($adminDashboardStatsService->getStats());
+        AdminDashboardStatsUpdated::dispatch(
+            $adminDashboardStatsService->getStats()
+        );
 
         return response()->json([
             'message' => __('exceptions.success.updated'),

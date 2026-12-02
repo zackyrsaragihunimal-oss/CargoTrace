@@ -3,7 +3,7 @@
 return [
     'brand' => 'CargoTrace',
     'system_name' => 'Sistem Manajemen Logistik',
-    'dashboard' => 'Dashboard',
+    'dashboard' => 'Dasbor',
     'main_menu' => 'MENU UTAMA',
     'notifications' => 'Notifikasi',
     'shipments' => 'Pengiriman',

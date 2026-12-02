@@ -5,7 +5,6 @@ use App\Http\Controllers\Api\ExceptionApiController;
 use App\Http\Controllers\Api\ResourceApiController;
 use App\Http\Controllers\Api\ShipmentApiController;
 use App\Http\Controllers\Api\TrackingApiController;
-use App\Http\Controllers\Api\LiveLocationController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -14,10 +13,12 @@ use Illuminate\Support\Facades\Route;
 |--------------------------------------------------------------------------
 */
 
-Route::post('/register', [AuthController::class, 'register']);
-Route::post('/login', [AuthController::class, 'login']);
+Route::post('/register', [AuthController::class, 'register'])
+    ->middleware(['locale', 'throttle:5,1']);
+Route::post('/login', [AuthController::class, 'login'])
+    ->middleware(['locale', 'throttle:api-login']);
 
-Route::middleware(['auth:sanctum', 'active'])->group(function () {
+Route::middleware(['auth:sanctum', 'active', 'locale', 'throttle:api'])->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/user', [AuthController::class, 'user']);
 
@@ -45,9 +46,6 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
     Route::post('/shipments/{shipment}/tracking', [TrackingApiController::class, 'store'])
         ->middleware('role:admin,operator');
 
-    // Live GPS location update
-    Route::post('/shipments/{shipment}/live-location', [LiveLocationController::class, 'store'])
-        ->middleware('role:admin,operator');
 
     // Carriers & Locations
     Route::get('/carriers', [ResourceApiController::class, 'carriers']);

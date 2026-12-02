@@ -115,8 +115,8 @@ return [
     'item_description_placeholder' => 'Packaging note or specification',
     'map' => [
         'title' => 'Indonesia National Shipment Route Map',
-        'subtitle' => 'Indonesia Coverage • Event-Based Tracking',
-        'disclaimer' => 'Map position and progress are derived from official tracking events recorded in the system (not live GPS tracking).',
+        'subtitle' => 'Indonesia Coverage • Official Tracking Event History',
+        'disclaimer' => 'Travel history is displayed based on recorded official tracking events.',
         'origin' => 'Origin',
         'destination' => 'Destination',
         'latest_event' => 'Latest Event',
@@ -128,7 +128,7 @@ return [
     ],
     'weather' => [
         'title' => 'Destination Weather Context',
-        'subtitle' => 'External operational context (not a delay prediction)',
+        'subtitle' => 'Indonesia Coverage • Official Tracking Event History',
         'temperature' => 'Temperature',
         'wind' => 'Wind Speed',
         'unavailable' => 'External weather data is currently unavailable.',
@@ -140,6 +140,9 @@ return [
             'thunderstorm' => 'Thunderstorm',
             'unknown' => 'Unknown',
         ],
+    ],
+    'units' => [
+        'cubic_metre' => 'm³',
     ],
     'statuses' => [
         'CREATED' => 'Created',
@@ -194,5 +197,5 @@ return [
         'updated' => 'Shipment information updated successfully.',
         'deleted' => 'Shipment deleted successfully.',
         'operator_assigned' => 'Operator assigned successfully.',
-    ],
+        ],
 ];

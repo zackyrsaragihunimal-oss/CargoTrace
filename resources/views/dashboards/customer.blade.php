@@ -4,7 +4,7 @@
 @section('header', __('customer.dashboard'))
 
 @section('sidebar-menu')
-    <a href="#overview" class="active">{{ __("customer.overview") }}</a>
+    <a href="#overview">{{ __("customer.overview") }}</a>
     <a href="#my-shipments">{{ __("customer.my_shipments") }}</a>
     <a href="#notifications">{{ __("customer.notifications") }}</a>
     <a href="{{ route('shipments.index') }}">{{ __('app.shipments') }}</a>

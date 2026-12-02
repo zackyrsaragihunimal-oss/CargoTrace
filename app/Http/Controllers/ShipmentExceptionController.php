@@ -37,9 +37,15 @@ class ShipmentExceptionController extends Controller
             });
         }
 
-        // Operator hanya melihat exception yang ditugaskan kepadanya.
+        // Operator melihat exception yang ditugaskan kepadanya
+        // atau berasal dari shipment yang menjadi tanggung jawabnya.
         if ($user->isOperator()) {
-            $exceptions->where('assigned_to', $user->id);
+            $exceptions->where(function ($scope) use ($user) {
+                $scope->where('assigned_to', $user->id)
+                    ->orWhereHas('shipment', function ($shipmentQuery) use ($user) {
+                        $shipmentQuery->where('operator_id', $user->id);
+                    });
+            });
         }
 
         if ($request->filled('status')) {
@@ -64,9 +70,10 @@ class ShipmentExceptionController extends Controller
                 ->get(['id', 'name'])
             : collect();
 
-        // Daftar shipment aktif untuk pencatatan kendala baru oleh admin atau operator.
+        // Daftar shipment yang boleh dilaporkan kendalanya (terbatas ke penugasan operator).
         $shipments = ($user->isAdmin() || $user->isOperator())
             ? Shipment::query()
+                ->visibleTo($user)
                 ->orderByDesc('id')
                 ->limit(50)
                 ->get(['id', 'shipment_number', 'cargo_type', 'current_status'])
@@ -112,14 +119,18 @@ class ShipmentExceptionController extends Controller
             'severity.in' => __('exceptions.validation.severity_invalid'),
         ]);
 
+        $shipmentTarget = Shipment::with('customer')->findOrFail($validated['shipment_id']);
+        abort_unless($user->can('reportException', $shipmentTarget), 403, __('shipments.errors.forbidden'));
+
         DB::transaction(function () use (
             $request,
             $user,
+            $shipmentTarget,
             $validated,
             $auditLogService,
             $notificationService
         ) {
-            $shipment = Shipment::with('customer')->findOrFail($validated['shipment_id']);
+            $shipment = $shipmentTarget;
 
             $normalizedCode = strtoupper(
                 preg_replace('/\s+/', '_', trim($validated['exception_code'])) ?: 'SHIPMENT_ISSUE'

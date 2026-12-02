@@ -11,6 +11,17 @@ function hasCoordinates(point) {
         && Number.isFinite(Number(point.lng));
 }
 
+function isWithinNationalBounds(point) {
+    if (!hasCoordinates(point)) {
+        return false;
+    }
+
+    const lat = Number(point.lat);
+    const lng = Number(point.lng);
+
+    return lat >= -11.5 && lat <= 6.5 && lng >= 94.5 && lng <= 141.5;
+}
+
 function escapeHtml(value) {
     return String(value ?? '')
         .replaceAll('&', '&amp;')

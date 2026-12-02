@@ -136,6 +136,7 @@ class ApiEndpointsTest extends TestCase
         $shipment = Shipment::create([
             'shipment_number' => 'CT-API-001',
             'customer_id' => $customer->id,
+            'operator_id' => $operator->id,
             'carrier_id' => $carrierId,
             'origin_location_id' => $loc1,
             'destination_location_id' => $loc2,
@@ -167,6 +168,20 @@ class ApiEndpointsTest extends TestCase
         ]);
         $exRes->assertCreated()->assertJsonPath('data.severity', 'HIGH');
         $exId = $exRes->json('data.id');
+
+        // Assigned operator can view exceptions for their shipment.
+        $this->getJson("/api/shipments/{$shipment->id}/exceptions")
+            ->assertOk()
+            ->assertJsonCount(1, 'data');
+
+        // An operator cannot view exceptions for an unassigned shipment.
+        $unassignedShipment = $shipment->replicate();
+        $unassignedShipment->shipment_number = 'CT-API-UNASSIGNED';
+        $unassignedShipment->operator_id = null;
+        $unassignedShipment->save();
+
+        $this->getJson("/api/shipments/{$unassignedShipment->id}/exceptions")
+            ->assertForbidden();
 
         $this->patchJson("/api/exceptions/{$exId}", [
             'status' => 'RESOLVED',

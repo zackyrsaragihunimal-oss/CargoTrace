@@ -13,19 +13,25 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->statefulApi();
 
         // Register custom middleware aliases.
         $middleware->alias([
             'active' => \App\Http\Middleware\EnsureUserIsActive::class,
             'role' => \App\Http\Middleware\EnsureUserHasRole::class,
+            'locale' => \App\Http\Middleware\SetLocaleMiddleware::class,
         ]);
+
+        // Security headers for web and API responses.
+        $middleware->append(\App\Http\Middleware\SecurityHeadersMiddleware::class);
 
         // Apply language settings to all web routes.
         $middleware->appendToGroup('web', [
             \App\Http\Middleware\SetLocaleMiddleware::class,
         ]);
-
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        $exceptions->shouldRenderJsonWhen(function ($request, $e) {
+            return $request->is('api/*') || $request->expectsJson();
+        });
     })->create();

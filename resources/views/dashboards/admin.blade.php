@@ -1196,6 +1196,257 @@
         }
     }
     /* ===== END LIVE OPERATIONAL ANALYTICS ===== */
+
+    /* ===== CARGOTRACE ADMIN VISUAL REFINEMENT ===== */
+
+    .ct-admin-dashboard {
+        max-width: 1680px;
+        margin: 0 auto;
+    }
+
+    .ct-admin-heading {
+        min-height: 215px;
+        padding: 34px 38px;
+        margin-bottom: 28px;
+        border-radius: 22px;
+    }
+
+    .ct-admin-heading-copy {
+        max-width: 720px;
+    }
+
+    .ct-admin-heading p {
+        font-size: 14px;
+        line-height: 1.75;
+    }
+
+    .ct-admin-heading-side {
+        gap: 22px;
+    }
+
+    .ct-admin-mascot {
+        width: 145px;
+        height: 145px;
+    }
+
+    .ct-admin-stats {
+        gap: 17px;
+        margin-bottom: 34px;
+    }
+
+    .ct-admin-stat {
+        min-height: 158px;
+        padding: 22px;
+        border-radius: 18px;
+    }
+
+    .ct-admin-stat-label {
+        font-size: 11px;
+        line-height: 1.6;
+    }
+
+    .ct-admin-stat-value {
+        margin-top: 19px;
+        font-size: clamp(29px, 2.3vw, 36px);
+        line-height: 1.1;
+    }
+
+    .ct-admin-stat-note {
+        margin-top: 10px;
+        font-size: 12px;
+        line-height: 1.5;
+    }
+
+    .ct-admin-section {
+        margin-bottom: 32px;
+    }
+
+    .ct-admin-section-heading {
+        margin-bottom: 17px;
+    }
+
+    .ct-admin-section-heading h2 {
+        font-size: 18px;
+    }
+
+    .ct-admin-section-caption {
+        font-size: 12px;
+    }
+
+    .ct-live-analytics {
+        margin-bottom: 34px;
+    }
+
+    .ct-live-analytics-grid {
+        gap: 17px;
+        margin-bottom: 19px;
+    }
+
+    .ct-live-metric {
+        min-height: 170px;
+        padding: 22px;
+        border-radius: 18px;
+    }
+
+    .ct-live-metric-label {
+        font-size: 12px;
+    }
+
+    .ct-live-metric-value {
+        margin-top: 14px;
+        font-size: 35px;
+    }
+
+    .ct-live-metric-note {
+        margin-top: 10px;
+        font-size: 11px;
+        line-height: 1.5;
+    }
+
+    .ct-live-panel {
+        padding: 24px;
+        border-radius: 18px;
+    }
+
+    .ct-live-panel-heading {
+        margin-bottom: 25px;
+    }
+
+    .ct-live-panel-heading h3 {
+        font-size: 15px;
+    }
+
+    .ct-live-panel-heading p {
+        font-size: 11px;
+        line-height: 1.5;
+    }
+
+    .ct-live-chart {
+        min-height: 190px;
+        gap: 14px;
+    }
+
+    .ct-live-chart-track {
+        height: 125px;
+    }
+
+    .ct-live-chart-value,
+    .ct-live-chart-label {
+        font-size: 11px;
+    }
+
+    .ct-admin-status-grid {
+        gap: 13px;
+        padding: 20px;
+    }
+
+    .ct-admin-status-item {
+        min-height: 96px;
+        padding: 17px 15px;
+    }
+
+    .ct-admin-status-item strong {
+        font-size: 29px;
+    }
+
+    .ct-admin-status-item span {
+        font-size: 11px;
+        line-height: 1.5;
+    }
+
+    .ct-admin-panel {
+        border-radius: 18px;
+    }
+
+    @media (max-width: 1100px) {
+        .ct-admin-stats {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+
+        .ct-admin-heading {
+            padding: 28px;
+        }
+
+        .ct-admin-mascot {
+            width: 120px;
+            height: 120px;
+        }
+    }
+
+    @media (max-width: 650px) {
+        .ct-admin-heading {
+            padding: 22px 19px;
+            gap: 10px;
+        }
+
+        .ct-admin-heading-side {
+            gap: 8px;
+        }
+
+        .ct-admin-mascot {
+            width: 88px;
+            height: 88px;
+        }
+
+        .ct-admin-stats {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+            margin-bottom: 25px;
+        }
+
+        .ct-admin-stat {
+            min-height: 135px;
+            padding: 15px;
+        }
+
+        .ct-admin-stat-value {
+            font-size: 27px;
+        }
+
+        .ct-admin-stat-note {
+            font-size: 10px;
+        }
+
+        .ct-admin-section {
+            margin-bottom: 25px;
+        }
+
+        .ct-admin-section-heading {
+            align-items: flex-start;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .ct-live-analytics-grid {
+            gap: 10px;
+        }
+
+        .ct-live-metric {
+            min-height: 145px;
+            padding: 15px;
+        }
+
+        .ct-live-metric-value {
+            font-size: 27px;
+        }
+
+        .ct-live-panel {
+            padding: 15px;
+        }
+
+        .ct-admin-status-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .ct-admin-stat,
+        .ct-live-chart-bar {
+            transition: none;
+        }
+    }
+
+    /* ===== END CARGOTRACE ADMIN VISUAL REFINEMENT ===== */
 </style>
 
 <div class="ct-admin-dashboard" data-admin-dashboard data-locale="{{ app()->getLocale() }}" data-live-connected="{{ __('admin.live_connected') }}" data-live-unavailable="{{ __('admin.live_unavailable') }}" data-updated-prefix="{{ __('admin.updated_prefix') }}">

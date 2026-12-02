@@ -28,6 +28,8 @@ class TrackingEventController extends Controller
         AdminDashboardStatsService $adminDashboardStatsService
     ): RedirectResponse
     {
+        abort_unless($request->user()->can('updateTracking', $shipment), 403, __('shipments.errors.forbidden'));
+
         $validated = $request->validate([
             'event_type' => [
                 'required',

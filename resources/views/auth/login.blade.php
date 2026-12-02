@@ -11,6 +11,12 @@
         <p>{{ __('auth.login_description') }}</p>
     </div>
 
+    @if (session('status'))
+        <div style="padding:13px 15px; margin-bottom:18px; border:1px solid #C9E3D3; border-radius:11px; background:#E8F3EC; color:#1D6245; font-size:12px; line-height:1.6;">
+            {{ session('status') }}
+        </div>
+    @endif
+
     @if ($errors->any())
         <div class="alert-error">
             @foreach ($errors->all() as $error)
@@ -56,10 +62,15 @@
             @enderror
         </div>
 
-        <label class="remember">
-            <input type="checkbox" name="remember" value="1">
-            {{ __('auth.remember_me') }}
-        </label>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:20px;">
+            <label class="remember" style="margin-bottom:0;">
+                <input type="checkbox" name="remember" value="1">
+                {{ __('auth.remember_me') }}
+            </label>
+            <a href="{{ route('password.request') }}" style="color:#287A57; font-size:12px; font-weight:700; text-decoration:none;">
+                {{ __('auth.forgot_password') }}
+            </a>
+        </div>
 
         <button type="submit" class="btn-primary">
             {{ __('auth.login_button') }}

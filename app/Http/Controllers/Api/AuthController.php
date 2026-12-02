@@ -7,6 +7,8 @@ use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 
 class AuthController extends Controller
@@ -33,7 +35,7 @@ class AuthController extends Controller
         $token = $user->createToken('cargotrace-api')->plainTextToken;
 
         return response()->json([
-            'message' => 'Registered successfully.',
+            'message' => __('auth.api_registered'),
             'user' => [
                 'id' => $user->id,
                 'name' => $user->name,
@@ -52,24 +54,39 @@ class AuthController extends Controller
             'password' => ['required', 'string'],
         ]);
 
-        $user = User::where('email', strtolower(trim($credentials['email'])))->first();
+        $email = Str::lower(trim($credentials['email']));
+        $throttleKey = $email . '|' . $request->ip();
+
+        if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
+            return response()->json([
+                'message' => __('auth.login_too_many'),
+            ], 429);
+        }
+
+        $user = User::where('email', $email)->first();
 
         if (! $user || ! Hash::check($credentials['password'], $user->password)) {
+            RateLimiter::hit($throttleKey, 60);
+
             return response()->json([
                 'message' => __('auth.failed'),
             ], 401);
         }
 
         if (! $user->is_active) {
+            RateLimiter::clear($throttleKey);
+
             return response()->json([
                 'message' => __('auth.inactive'),
             ], 403);
         }
 
+        RateLimiter::clear($throttleKey);
+
         $token = $user->createToken('cargotrace-api')->plainTextToken;
 
         return response()->json([
-            'message' => 'Authenticated successfully.',
+            'message' => __('auth.api_authenticated'),
             'user' => [
                 'id' => $user->id,
                 'name' => $user->name,
@@ -86,7 +103,7 @@ class AuthController extends Controller
         $request->user()?->currentAccessToken()?->delete();
 
         return response()->json([
-            'message' => 'Logged out successfully.',
+            'message' => __('auth.api_logged_out'),
         ]);
     }
 

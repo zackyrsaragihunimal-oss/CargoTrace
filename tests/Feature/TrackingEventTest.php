@@ -76,6 +76,7 @@ class TrackingEventTest extends TestCase
         $this->shipment = Shipment::create([
             'shipment_number' => 'CT-TEST-001',
             'customer_id' => $this->customer->id,
+            'operator_id' => $this->operator->id,
             'carrier_id' => $carrierId,
             'origin_location_id' => $originId,
             'destination_location_id' => $this->destinationId,

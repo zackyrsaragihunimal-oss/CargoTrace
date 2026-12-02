@@ -154,24 +154,37 @@ class DashboardController extends Controller
             ->limit(6)
             ->get();
 
-        $operatorShipments = $recentAssignedExceptions
-            ->pluck('shipment')
-            ->merge($recentTrackingEvents->pluck('shipment'))
-            ->filter()
-            ->unique('id')
-            ->values();
+        $assignedShipmentsQuery = $user->operatorShipments();
 
-        if ($operatorShipments->isEmpty()) {
-            $operatorShipments = Shipment::with([
+        $assignedShipments = (clone $assignedShipmentsQuery)
+            ->with([
+                'customer:id,name',
+                'carrier:id,name',
                 'originLocation',
                 'destinationLocation',
                 'trackingEvents.location',
             ])
-                ->whereNotIn('current_status', ['DELIVERED', 'CANCELLED'])
-                ->latest()
-                ->limit(6)
-                ->get();
-        }
+            ->latest()
+            ->limit(6)
+            ->get();
+
+        $assignedShipmentCount = (clone $assignedShipmentsQuery)->count();
+        $activeAssignedCount = (clone $assignedShipmentsQuery)
+            ->whereNotIn('current_status', ['DELIVERED', 'CANCELLED'])
+            ->count();
+        $delayedAssignedCount = (clone $assignedShipmentsQuery)
+            ->delayed()
+            ->count();
+        $upcomingDeparturesCount = (clone $assignedShipmentsQuery)
+            ->whereNotIn('current_status', ['IN_TRANSIT', 'ARRIVED', 'DELIVERED', 'CANCELLED'])
+            ->where('expected_departure_at', '>=', now())
+            ->where('expected_departure_at', '<=', now()->addHours(48))
+            ->count();
+        $upcomingArrivalsCount = (clone $assignedShipmentsQuery)
+            ->whereNotIn('current_status', ['DELIVERED', 'CANCELLED'])
+            ->whereRaw('COALESCE(estimated_arrival_at, expected_arrival_at) >= ?', [now()])
+            ->whereRaw('COALESCE(estimated_arrival_at, expected_arrival_at) <= ?', [now()->addHours(48)])
+            ->count();
 
         return view('dashboards.operator', [
             'user' => $user,
@@ -182,13 +195,19 @@ class DashboardController extends Controller
             'resolvedExceptionCount' => (clone $assignedExceptions)
                 ->where('status', 'RESOLVED')
                 ->count(),
+            'assignedShipmentCount' => $assignedShipmentCount,
+            'activeAssignedCount' => $activeAssignedCount,
+            'delayedAssignedCount' => $delayedAssignedCount,
+            'upcomingDeparturesCount' => $upcomingDeparturesCount,
+            'upcomingArrivalsCount' => $upcomingArrivalsCount,
+            'assignedShipments' => $assignedShipments,
             'exceptionStatusCounts' => $exceptionStatusCounts,
             'recentAssignedExceptions' => $recentAssignedExceptions,
             'todayTrackingCount' => TrackingEvent::where('created_by', $user->id)
                 ->whereDate('event_at', today())
                 ->count(),
             'recentTrackingEvents' => $recentTrackingEvents,
-            'mapShipments' => $this->shipmentMapService->buildMany($operatorShipments),
+            'mapShipments' => $this->shipmentMapService->buildMany($assignedShipments),
         ]);
     }
 

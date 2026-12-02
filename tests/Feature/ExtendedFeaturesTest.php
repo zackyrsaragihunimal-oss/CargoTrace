@@ -20,7 +20,7 @@ class ExtendedFeaturesTest extends TestCase
         $admin = $this->makeUser('admin', 'id');
         $operator = $this->makeUser('operator', 'en');
         $customer = $this->makeUser('customer', 'en');
-        $shipment = $this->makeShipment($customer);
+        $shipment = $this->makeShipment($customer, $operator);
 
         // Customer cannot record an exception manually.
         $this->actingAs($customer)
@@ -169,7 +169,7 @@ class ExtendedFeaturesTest extends TestCase
         return $user;
     }
 
-    private function makeShipment(User $customer): Shipment
+    private function makeShipment(User $customer, ?User $operator = null): Shipment
     {
         $carrier = Carrier::create(['code' => 'C-' . uniqid(), 'name' => 'Carrier Test', 'is_active' => true]);
         $origin = Location::create([
@@ -184,6 +184,7 @@ class ExtendedFeaturesTest extends TestCase
         return Shipment::create([
             'shipment_number' => 'CT-EXT-' . strtoupper(uniqid()),
             'customer_id' => $customer->id,
+            'operator_id' => $operator?->id,
             'carrier_id' => $carrier->id,
             'origin_location_id' => $origin->id,
             'destination_location_id' => $destination->id,

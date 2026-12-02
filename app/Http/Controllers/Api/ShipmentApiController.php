@@ -24,16 +24,11 @@ class ShipmentApiController extends Controller
 
         $query = Shipment::with([
             'customer:id,name,email',
+            'operator:id,name,email',
             'carrier:id,code,name',
             'originLocation:id,code,name,city,country,latitude,longitude',
             'destinationLocation:id,code,name,city,country,latitude,longitude',
-        ]);
-
-        if ($user->isCustomer()) {
-            $query->where('customer_id', $user->id);
-        } elseif ($user->isOperator()) {
-            $query->where('operator_id', $user->id);
-        }
+        ])->visibleTo($user);
 
         if ($request->filled('search')) {
             $search = $request->input('search');
@@ -146,16 +141,13 @@ class ShipmentApiController extends Controller
     {
         $user = $request->user();
 
-        if ($user->isCustomer() && $shipment->customer_id !== $user->id) {
-            return response()->json(['message' => __('shipments.errors.forbidden')], 403);
-        }
-
-        if ($user->isOperator() && $shipment->operator_id !== $user->id) {
+        if (! $user->can('view', $shipment)) {
             return response()->json(['message' => __('shipments.errors.forbidden')], 403);
         }
 
         $shipment->load([
             'customer:id,name,email',
+            'operator:id,name,email',
             'carrier:id,code,name',
             'originLocation',
             'destinationLocation',
@@ -259,7 +251,7 @@ class ShipmentApiController extends Controller
     ): JsonResponse {
         $user = $request->user();
 
-        if (! $user->isAdmin()) {
+        if (! $user->can('assignOperator', $shipment)) {
             return response()->json(['message' => __('shipments.errors.forbidden')], 403);
         }
 
@@ -270,8 +262,10 @@ class ShipmentApiController extends Controller
             ],
         ]);
 
-        $oldOperatorId = $shipment->operator_id;
-        $newOperatorId = $validated['operator_id'] ?? null;
+        $oldOperatorId = $shipment->operator_id !== null ? (int) $shipment->operator_id : null;
+        $newOperatorId = isset($validated['operator_id']) && $validated['operator_id'] !== ''
+            ? (int) $validated['operator_id']
+            : null;
 
         $shipment = DB::transaction(function () use (
             $request,
@@ -282,6 +276,7 @@ class ShipmentApiController extends Controller
         ) {
             if ($oldOperatorId !== $newOperatorId) {
                 $shipment->operator_id = $newOperatorId;
+                $shipment->updated_by = $request->user()->id;
                 $shipment->save();
 
                 $auditLogService->record(
@@ -299,7 +294,7 @@ class ShipmentApiController extends Controller
 
         return response()->json([
             'message' => __('shipments.success.operator_assigned'),
-            'data' => $shipment->load(['customer', 'carrier', 'originLocation', 'destinationLocation']),
+            'data' => $shipment->load(['customer', 'operator', 'carrier', 'originLocation', 'destinationLocation']),
         ], 200);
     }
 }

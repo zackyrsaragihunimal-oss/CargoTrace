@@ -13,57 +13,67 @@
 
 @section('content')
 
-    @php
-        // Load active operators for admin UI
-        $operators = \App\Models\User::where('role', 'operator')
-            ->where('is_active', true)
-            ->orderBy('name')
-            ->get();
-    @endphp
-
     @if(auth()->user()->isAdmin() && auth()->user()->is_active)
         <div class="ct-panel">
             <div class="ct-panel-heading">
                 <h3>{{ __('admin.assign_operator') }}</h3>
             </div>
-            <form id="assign-operator-form" method="POST" action="{{ url('/api/shipments/' . $shipment->id . '/assign-operator') }}">
+            <form id="assign-operator-form" method="POST" action="{{ url('/api/shipments/' . $shipment->id . '/assign-operator') }}" style="display:flex; flex-wrap:wrap; align-items:center; gap:10px;">
                 @csrf
-                <label for="operator_id">{{ __('admin.select_operator') }}</label>
-                <select name="operator_id" id="operator_id">
+                <label for="operator_id" style="font-size:12px; font-weight:700; color:#334155;">{{ __('admin.select_operator') }}</label>
+                <select name="operator_id" id="operator_id" style="min-height:40px; padding:8px 12px; border:1px solid #cbd5e1; border-radius:8px; font-size:12px;">
                     <option value="">-- {{ __('admin.no_operator') }} --</option>
-                    @foreach($operators as $op)
-                        <option value="{{ $op->id }}" {{ $shipment->operator_id == $op->id ? 'selected' : '' }}>
+                    @foreach(($operators ?? collect()) as $op)
+                        <option value="{{ $op->id }}" {{ (int) $shipment->operator_id === (int) $op->id ? 'selected' : '' }}>
                             {{ $op->name }} (ID: {{ $op->id }})
                         </option>
                     @endforeach
                 </select>
-                <button type="submit" class="shipment-create-btn">{{ __('admin.assign_button') }}</button>
+                <button type="submit" class="ct-back" style="background:#287A57; color:#fff; border-color:#287A57; cursor:pointer;">{{ __('admin.assign_button') }}</button>
             </form>
-            <div id="assign-operator-result" style="margin-top:10px;"></div>
+            <div id="assign-operator-result" style="margin-top:10px; font-size:12px; font-weight:600;" aria-live="polite"></div>
         </div>
         <script>
             document.getElementById('assign-operator-form').addEventListener('submit', async function(e) {
                 e.preventDefault();
                 const form = e.target;
-                const data = new FormData(form);
-                const response = await fetch(form.action, {
-                    method: 'POST',
-                    headers: {
-                        'X-Requested-With': 'XMLHttpRequest',
-                        'X-CSRF-TOKEN': '{{ csrf_token() }}',
-                        'Accept': 'application/json',
-                    },
-                    body: data,
-                    credentials: 'same-origin'
-                });
                 const resultDiv = document.getElementById('assign-operator-result');
-                if (response.ok) {
-                    const json = await response.json();
-                    resultDiv.innerHTML = `<span style="color:green;">{{ __('admin.assign_success') }}</span>`;
-                    // Optionally update UI (e.g., reload page)
-                } else {
-                    const err = await response.json();
-                    resultDiv.innerHTML = `<span style="color:red;">${err.message || 'Error'}</span>`;
+                const operatorSelect = form.querySelector('#operator_id');
+                try {
+                    const response = await fetch(form.action, {
+                        method: 'POST',
+                        headers: {
+                            'X-Requested-With': 'XMLHttpRequest',
+                            'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                            'Accept': 'application/json',
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({
+                            operator_id: operatorSelect.value ? Number(operatorSelect.value) : null
+                        }),
+                        credentials: 'same-origin'
+                    });
+                    const payload = await response.json().catch(() => ({}));
+                    if (response.ok) {
+                        const msg = document.createElement('span');
+                        msg.style.color = '#1D6245';
+                        msg.textContent = payload.message || '{{ __('admin.assign_success') }}';
+                        resultDiv.replaceChildren(msg);
+                        const opDisplay = document.getElementById('assigned-operator-display');
+                        if (opDisplay && payload.data) {
+                            opDisplay.textContent = payload.data.operator?.name || '{{ __('admin.no_operator') }}';
+                        }
+                    } else {
+                        const msg = document.createElement('span');
+                        msg.style.color = '#b91c1c';
+                        msg.textContent = payload.message || '{{ __('admin.assign_error') }}';
+                        resultDiv.replaceChildren(msg);
+                    }
+                } catch {
+                    const msg = document.createElement('span');
+                    msg.style.color = '#b91c1c';
+                    msg.textContent = '{{ __('admin.assign_error') }}';
+                    resultDiv.replaceChildren(msg);
                 }
             });
         </script>
@@ -604,6 +614,7 @@
         height="360px"
     />
 
+
     {{-- EXTERNAL WEATHER CONTEXT --}}
     <section class="ct-panel">
         <div class="ct-panel-heading">
@@ -664,12 +675,17 @@
 
             <div class="ct-info">
                 <small>{{ __('shipments.total_volume') }}</small>
-                <strong>{{ $shipment->total_volume_m3 ?? '0' }} m3</strong>
+                <strong>{{ $shipment->total_volume_m3 ?? '0' }} {{ __('shipments.units.cubic_metre') }}</strong>
             </div>
 
             <div class="ct-info">
                 <small>{{ __('shipments.created_by') }}</small>
                 <strong>{{ $shipment->creator->name ?? '-' }}</strong>
+            </div>
+
+            <div class="ct-info">
+                <small>{{ __('admin.assigned_operator') }}</small>
+                <strong id="assigned-operator-display">{{ $shipment->operator?->name ?? __('admin.no_operator') }}</strong>
             </div>
         </div>
     </section>
@@ -685,42 +701,42 @@
             <div class="ct-schedule-item">
                 <small>{{ __('shipments.departure_schedule') }}</small>
                 <strong>
-                    {{ optional($shipment->expected_departure_at)->format('d M Y H:i') ?? '-' }}
+                    {{ $shipment->expected_departure_at?->locale(app()->getLocale())->translatedFormat('d M Y H:i') ?? '-' }}
                 </strong>
             </div>
 
             <div class="ct-schedule-item">
                 <small>{{ __('shipments.arrival_schedule') }}</small>
                 <strong>
-                    {{ optional($shipment->expected_arrival_at)->format('d M Y H:i') ?? '-' }}
+                    {{ $shipment->expected_arrival_at?->locale(app()->getLocale())->translatedFormat('d M Y H:i') ?? '-' }}
                 </strong>
             </div>
 
             <div class="ct-schedule-item">
                 <small>{{ __('shipments.latest_estimated_arrival') }}</small>
                 <strong>
-                    {{ optional($shipment->estimated_arrival_at)->format('d M Y H:i') ?? '-' }}
+                    {{ $shipment->estimated_arrival_at?->locale(app()->getLocale())->translatedFormat('d M Y H:i') ?? '-' }}
                 </strong>
             </div>
 
             <div class="ct-schedule-item">
                 <small>{{ __('shipments.actual_departure') }}</small>
                 <strong>
-                    {{ optional($shipment->actual_departure_at)->format('d M Y H:i') ?? '-' }}
+                    {{ $shipment->actual_departure_at?->locale(app()->getLocale())->translatedFormat('d M Y H:i') ?? '-' }}
                 </strong>
             </div>
 
             <div class="ct-schedule-item">
                 <small>{{ __('shipments.actual_arrival') }}</small>
                 <strong>
-                    {{ optional($shipment->actual_arrival_at)->format('d M Y H:i') ?? '-' }}
+                    {{ $shipment->actual_arrival_at?->locale(app()->getLocale())->translatedFormat('d M Y H:i') ?? '-' }}
                 </strong>
             </div>
 
             <div class="ct-schedule-item">
                 <small>{{ __('shipments.last_updated') }}</small>
                 <strong>
-                    {{ optional($shipment->updated_at)->format('d M Y H:i') ?? '-' }}
+                    {{ $shipment->updated_at?->locale(app()->getLocale())->translatedFormat('d M Y H:i') ?? '-' }}
                 </strong>
             </div>
         </div>
@@ -752,7 +768,7 @@
                             <td>{{ $item->description ?? '-' }}</td>
                             <td>{{ $item->quantity }}</td>
                             <td>{{ $item->unit_weight_kg ?? '0' }} kg</td>
-                            <td>{{ $item->unit_volume_m3 ?? '0' }} m3</td>
+                            <td>{{ $item->unit_volume_m3 ?? '0' }} {{ __('shipments.units.cubic_metre') }}</td>
                         </tr>
                     @empty
                         <tr>
@@ -845,7 +861,7 @@
                         @endif
 
                         <small>
-                            {{ optional($event->event_at)->format('d M Y H:i') ?? '-' }}
+                            {{ $event->event_at?->locale(app()->getLocale())->translatedFormat('d M Y H:i') ?? '-' }}
                         </small>
                     </div>
                 @endforeach
@@ -887,7 +903,7 @@
                 <tbody>
                     @forelse ($shipment->exceptions->sortByDesc('detected_at') as $exception)
                         <tr>
-                            <td>{{ $exception->exception_code }}</td>
+                            <td>{{ \Illuminate\Support\Facades\Lang::has('exceptions.codes.' . $exception->exception_code) ? __('exceptions.codes.' . $exception->exception_code) : str_replace('_', ' ', $exception->exception_code) }}</td>
                             <td>
                                 <strong>{{ $exception->title }}</strong>
                                 <div class="ct-muted">
@@ -901,7 +917,7 @@
                                 </span>
                             </td>
                             <td>
-                                {{ optional($exception->detected_at)->format('d M Y H:i') ?? '-' }}
+                                {{ $exception->detected_at?->locale(app()->getLocale())->translatedFormat('d M Y H:i') ?? '-' }}
                             </td>
                         </tr>
                     @empty

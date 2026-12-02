@@ -29,15 +29,11 @@ class ShipmentController extends Controller
 
         $shipments = Shipment::with([
             'customer',
+            'operator',
             'carrier',
             'originLocation',
             'destinationLocation',
-        ]);
-
-        // Customer hanya dapat melihat shipment miliknya sendiri.
-        if ($user->role === 'customer') {
-            $shipments->where('customer_id', $user->id);
-        }
+        ])->visibleTo($user);
 
         // Pencarian nomor shipment atau jenis cargo.
         if ($request->filled('search')) {
@@ -296,17 +292,12 @@ class ShipmentController extends Controller
     {
         $user = $request->user();
 
-        // Customer hanya boleh melihat shipment miliknya sendiri.
-        if (
-            $user->role === 'customer' &&
-            $shipment->customer_id !== $user->id
-        ) {
-            abort(403, __('shipments.errors.forbidden'));
-        }
+        abort_unless($user->can('view', $shipment), 403, __('shipments.errors.forbidden'));
 
         // Mengambil informasi shipment beserta relasinya.
         $shipment->load([
             'customer',
+            'operator',
             'carrier',
             'originLocation',
             'destinationLocation',
@@ -316,6 +307,14 @@ class ShipmentController extends Controller
             'trackingEvents.location',
             'exceptions',
         ]);
+
+        $operators = $user->isAdmin()
+            ? User::query()
+                ->where('role', 'operator')
+                ->where('is_active', true)
+                ->orderBy('name')
+                ->get(['id', 'name'])
+            : collect();
 
         $weather = $externalWeatherService->getConditionsForCoordinates(
             $shipment->destinationLocation?->latitude !== null
@@ -329,6 +328,7 @@ class ShipmentController extends Controller
 
         return view('shipments.show', [
             'shipment' => $shipment,
+            'operators' => $operators,
             'mapData' => $shipmentMapService->buildOne($shipment),
             'weather' => $weather,
         ]);

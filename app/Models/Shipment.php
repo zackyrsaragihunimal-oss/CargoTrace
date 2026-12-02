@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -31,6 +32,7 @@ class Shipment extends Model
         'operator_id', // nullable, added for operator assignment
         'current_lat',
         'current_lng',
+        'current_location_updated_at',
     ];
 
     protected function casts(): array
@@ -43,6 +45,7 @@ class Shipment extends Model
             'estimated_arrival_at' => 'datetime',
             'actual_departure_at' => 'datetime',
             'actual_arrival_at' => 'datetime',
+            'current_location_updated_at' => 'datetime',
         ];
     }
 
@@ -94,5 +97,39 @@ class Shipment extends Model
     public function exceptions(): HasMany
     {
         return $this->hasMany(ShipmentException::class);
+    }
+
+    /**
+     * Batasi query shipment sesuai hak akses role pengguna.
+     */
+    public function scopeVisibleTo(Builder $query, User $user): Builder
+    {
+        if (! $user->is_active) {
+            return $query->whereRaw('1 = 0');
+        }
+
+        if ($user->isAdmin()) {
+            return $query;
+        }
+
+        if ($user->isOperator()) {
+            return $query->where('operator_id', $user->id);
+        }
+
+        if ($user->isCustomer()) {
+            return $query->where('customer_id', $user->id);
+        }
+
+        return $query->whereRaw('1 = 0');
+    }
+
+    /**
+     * Filter shipment aktif yang melewati perkiraan waktu kedatangan.
+     */
+    public function scopeDelayed(Builder $query): Builder
+    {
+        return $query
+            ->whereNotIn('current_status', ['DELIVERED', 'CANCELLED'])
+            ->whereRaw('COALESCE(estimated_arrival_at, expected_arrival_at) < ?', [now()]);
     }
 }

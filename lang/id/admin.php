@@ -2,7 +2,7 @@
 
 return [
     'title' => 'Dashboard Admin',
-    'header' => 'Dashboard Administrator',
+    'header' => 'Dasbor Administrator',
     'overview' => 'Ringkasan',
     'recent_shipments' => 'Pengiriman Terbaru',
     'recent_activities' => 'Aktivitas Terbaru',
@@ -71,10 +71,17 @@ return [
     'updated_prefix' => 'Diperbarui',
     'successfully_delivered_label' => 'Berhasil Dikirim',
     'delayed_shipments_label' => 'Pengiriman Terlambat',
-    'map_title' => 'Peta Rute Pengiriman Global',
+    'map_title' => 'Peta Rute Pengiriman Nasional Indonesia',
     'map_caption' => 'Ringkasan lokasi asal, tujuan, dan progres event pengiriman aktif',
     'create_shipment' => 'Buat Pengiriman',
     'create_shipment_desc' => 'Daftarkan pengiriman baru ke sistem',
+    'assign_operator' => 'Penugasan Operator Pengiriman',
+    'assigned_operator' => 'Operator Bertugas',
+    'select_operator' => 'Pilih Operator',
+    'no_operator' => 'Tanpa Operator',
+    'assign_button' => 'Simpan Penugasan',
+    'assign_success' => 'Penugasan operator berhasil disimpan.',
+    'assign_error' => 'Gagal memperbarui penugasan operator.',
     'actions' => [
         'SHIPMENT_CREATED' => 'Pengiriman Dibuat',
         'TRACKING_EVENT_CREATED' => 'Pembaruan Pelacakan',

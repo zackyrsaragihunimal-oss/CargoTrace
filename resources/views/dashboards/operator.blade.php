@@ -4,7 +4,7 @@
 @section('header', __('operator.header'))
 
 @section('sidebar-menu')
-    <a href="#overview" class="active">{{ __('operator.overview') }}</a>
+    <a href="#overview">{{ __('operator.overview') }}</a>
     <a href="#exceptions">{{ __('operator.assigned_exceptions') }}</a>
     <a href="#tracking">{{ __('operator.tracking_updates') }}</a>
     <a href="{{ route('shipments.index') }}">{{ __('operator.shipments') }}</a>

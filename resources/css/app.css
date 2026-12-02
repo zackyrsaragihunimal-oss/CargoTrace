@@ -776,3 +776,129 @@ a {
         grid-template-columns: 1fr;
     }
 }
+
+/* =========================================
+   CARGOTRACE PREMIUM APPLICATION SHELL
+========================================= */
+
+.sidebar {
+    background: linear-gradient(180deg, #142B45 0%, #102338 100%);
+    border-right: 1px solid #263e55;
+    box-shadow: 5px 0 24px rgba(15, 35, 55, .07);
+}
+
+.brand {
+    color: #ffffff;
+    padding-top: 9px;
+    font-size: 22px;
+    letter-spacing: -.9px;
+}
+
+.brand span { color: #48c58b; }
+
+.menu-label {
+    color: #91a9bc;
+    font-size: 10px;
+    letter-spacing: 1.5px;
+}
+
+.menu a {
+    min-height: 46px;
+    padding: 12px 14px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    color: #c0cfda;
+    font-weight: 550;
+    transition: background .2s ease, color .2s ease, border-color .2s ease;
+}
+
+.menu a:hover {
+    color: #ffffff;
+    background: rgba(255,255,255,.08);
+}
+
+.menu a.active {
+    color: #ffffff;
+    background: linear-gradient(100deg, #287A57, #216b4d);
+    border-color: rgba(111, 219, 165, .2);
+    box-shadow: 0 5px 14px rgba(12, 100, 65, .22);
+}
+
+.btn-logout {
+    border-color: rgba(255,255,255,.16);
+    background: rgba(255,255,255,.06);
+    color: #d4e0e8;
+}
+
+.btn-logout:hover {
+    border-color: #fca5a5;
+    background: rgba(220,38,38,.13);
+    color: #fecaca;
+}
+
+.topbar {
+    min-height: 76px;
+    padding-right: 32px;
+    padding-left: 32px;
+    border-bottom-color: #e5ece8;
+    background: rgba(255,255,255,.94);
+    box-shadow: 0 3px 16px rgba(20,43,69,.035);
+}
+
+.topbar h2 {
+    font-size: 18px;
+    font-weight: 750;
+    letter-spacing: -.45px;
+}
+
+.sidebar-toggle {
+    border-color: #dce7e1;
+    background: #f8fbf9;
+    color: #29445a;
+    transition: all .2s ease;
+}
+
+.sidebar-toggle:hover {
+    border-color: #b8d9c7;
+    background: #e8f3ec;
+    color: #216b4d;
+}
+
+.user-info {
+    padding: 7px 0 7px 15px;
+    border-left: 1px solid #e1eae4;
+    color: #718178;
+    font-size: 11px;
+}
+
+.user-info strong {
+    color: #142B45;
+    font-size: 13px;
+}
+
+.content { padding: 32px; }
+
+.app-footer {
+    border-top-color: #e5ece8;
+    background: #ffffff;
+    color: #829188;
+}
+
+@media (max-width: 900px) {
+    .content { padding: 24px 20px; }
+}
+
+@media (max-width: 560px) {
+    .sidebar {
+        background: linear-gradient(180deg, #142B45 0%, #102338 100%);
+    }
+
+    .topbar {
+        min-height: 64px;
+        padding-right: 14px;
+        padding-left: 14px;
+    }
+
+    .content { padding: 20px 14px; }
+    .user-info { padding-left: 9px; }
+}

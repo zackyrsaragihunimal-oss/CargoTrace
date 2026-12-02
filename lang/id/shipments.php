@@ -115,8 +115,8 @@ return [
     'item_description_placeholder' => 'Keterangan kemasan atau spesifikasi',
     'map' => [
         'title' => 'Peta Rute Pengiriman Nasional Indonesia',
-        'subtitle' => 'Cakupan Wilayah Indonesia • Pelacakan Berbasis Event',
-        'disclaimer' => 'Posisi dan progres pada peta dihitung dari event tracking resmi yang tercatat di sistem (bukan pelacakan GPS langsung).',
+        'subtitle' => 'Cakupan Wilayah Indonesia • Riwayat Event Tracking',
+        'disclaimer' => 'Riwayat perjalanan ditampilkan berdasarkan event tracking resmi yang tercatat.',
         'origin' => 'Asal',
         'destination' => 'Tujuan',
         'latest_event' => 'Event Terakhir',
@@ -128,7 +128,7 @@ return [
     ],
     'weather' => [
         'title' => 'Informasi Cuaca Lokasi Tujuan',
-        'subtitle' => 'Konteks operasional eksternal (bukan prediksi keterlambatan)',
+        'subtitle' => 'Cakupan Wilayah Indonesia • Riwayat Event Tracking',
         'temperature' => 'Suhu',
         'wind' => 'Kecepatan Angin',
         'unavailable' => 'Data cuaca eksternal sedang tidak tersedia.',
@@ -140,6 +140,9 @@ return [
             'thunderstorm' => 'Badai Petir',
             'unknown' => 'Tidak Diketahui',
         ],
+    ],
+    'units' => [
+        'cubic_metre' => 'm³',
     ],
     'statuses' => [
         'CREATED' => 'Dibuat',
@@ -194,5 +197,5 @@ return [
         'updated' => 'Informasi pengiriman berhasil diperbarui.',
         'deleted' => 'Pengiriman berhasil dihapus.',
         'operator_assigned' => 'Operator berhasil ditugaskan.',
-    ],
+        ],
 ];
