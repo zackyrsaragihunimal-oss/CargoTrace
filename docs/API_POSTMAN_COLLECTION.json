@@ -1,7 +1,7 @@
 {
   "info": {
-    "name": "CargoTrace REST API",
-    "description": "Postman v2.1 collection for CargoTrace Shipment Visibility & Tracking Platform.",
+    "name": "CargoTrace Maritime REST API",
+    "description": "Postman v2.1 collection for CargoTrace Maritime — Ocean Freight Visibility, Vessels, Ports, Voyages, Containers, Manifests, AIS, Marine Weather, Maritime News, and Admin Users.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -20,7 +20,7 @@
             "url": "{{base_url}}/register",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Demo Customer\",\n  \"email\": \"customer@cargotrace.test\",\n  \"phone\": \"08123456789\",\n  \"password\": \"Password123\",\n  \"password_confirmation\": \"Password123\",\n  \"preferred_language\": \"id\"\n}",
+              "raw": "{\n  \"name\": \"Maritime Customer\",\n  \"email\": \"customer@cargotrace.example\",\n  \"phone\": \"+628123456789\",\n  \"password\": \"ChangeMe123!\",\n  \"password_confirmation\": \"ChangeMe123!\",\n  \"preferred_language\": \"id\"\n}",
               "options": { "raw": { "language": "json" } }
             }
           }
@@ -33,7 +33,7 @@
             "url": "{{base_url}}/login",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"admin@cargotrace.test\",\n  \"password\": \"Password123\"\n}",
+              "raw": "{\n  \"email\": \"admin@cargotrace.example\",\n  \"password\": \"ChangeMe123!\"\n}",
               "options": { "raw": { "language": "json" } }
             }
           }
@@ -63,7 +63,7 @@
       ]
     },
     {
-      "name": "Shipments",
+      "name": "Shipments & Tracking",
       "item": [
         {
           "name": "List Shipments",
@@ -77,7 +77,7 @@
           }
         },
         {
-          "name": "Create Shipment",
+          "name": "Create Maritime Shipment",
           "request": {
             "method": "POST",
             "header": [
@@ -87,13 +87,13 @@
             "url": "{{base_url}}/shipments",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"customer_id\": 1,\n  \"carrier_id\": 1,\n  \"origin_location_id\": 1,\n  \"destination_location_id\": 2,\n  \"cargo_type\": \"Electronics\",\n  \"total_weight_kg\": 120.5,\n  \"total_volume_m3\": 1.8,\n  \"expected_departure_at\": \"2026-11-28 08:00:00\",\n  \"expected_arrival_at\": \"2026-11-30 16:00:00\"\n}",
+              "raw": "{\n  \"customer_id\": 2,\n  \"carrier_id\": 1,\n  \"vessel_id\": 1,\n  \"voyage_id\": 1,\n  \"origin_location_id\": 5,\n  \"destination_location_id\": 13,\n  \"cargo_type\": \"Containerized Medical Supplies\",\n  \"shipping_mode\": \"FCL\",\n  \"incoterms\": \"CIF\",\n  \"bill_of_lading_number\": \"BL-CT-2026-9001\",\n  \"total_weight_kg\": 12400,\n  \"total_volume_m3\": 32.5,\n  \"expected_departure_at\": \"2026-12-10 08:00:00\",\n  \"expected_arrival_at\": \"2026-12-14 18:00:00\"\n}",
               "options": { "raw": { "language": "json" } }
             }
           }
         },
         {
-          "name": "Get Shipment Detail",
+          "name": "Show Shipment Detail",
           "request": {
             "method": "GET",
             "header": [
@@ -104,50 +104,23 @@
           }
         },
         {
-          "name": "Update Shipment",
+          "name": "Assign Operator to Shipment (Admin)",
           "request": {
-            "method": "PATCH",
+            "method": "POST",
             "header": [
               { "key": "Accept", "value": "application/json" },
               { "key": "Authorization", "value": "Bearer {{token}}" }
             ],
-            "url": "{{base_url}}/shipments/1",
+            "url": "{{base_url}}/shipments/1/assign-operator",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"cargo_type\": \"Medical Equipment\"\n}",
+              "raw": "{\n  \"operator_id\": 3\n}",
               "options": { "raw": { "language": "json" } }
             }
           }
         },
         {
-          "name": "Delete Shipment",
-          "request": {
-            "method": "DELETE",
-            "header": [
-              { "key": "Accept", "value": "application/json" },
-              { "key": "Authorization", "value": "Bearer {{token}}" }
-            ],
-            "url": "{{base_url}}/shipments/1"
-          }
-        }
-      ]
-    },
-    {
-      "name": "Tracking",
-      "item": [
-        {
-          "name": "Get Tracking History",
-          "request": {
-            "method": "GET",
-            "header": [
-              { "key": "Accept", "value": "application/json" },
-              { "key": "Authorization", "value": "Bearer {{token}}" }
-            ],
-            "url": "{{base_url}}/shipments/1/tracking"
-          }
-        },
-        {
-          "name": "Add Tracking Event",
+          "name": "Record Maritime Tracking Milestone",
           "request": {
             "method": "POST",
             "header": [
@@ -157,7 +130,7 @@
             "url": "{{base_url}}/shipments/1/tracking",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"event_type\": \"BOOKING\",\n  \"event_at\": \"2026-11-28 07:30:00\",\n  \"location_name\": \"Jakarta\",\n  \"description\": \"Booking confirmed.\"\n}",
+              "raw": "{\n  \"event_type\": \"VESSEL_DEPARTED\",\n  \"event_at\": \"2026-12-10 09:30:00\",\n  \"location_name\": \"Jakarta\",\n  \"description\": \"MV Nusantara Jaya departed Terminal Tanjung Priok.\"\n}",
               "options": { "raw": { "language": "json" } }
             }
           }
@@ -165,80 +138,119 @@
       ]
     },
     {
-      "name": "Carriers & Locations",
+      "name": "Vessels & AIS Telemetry",
       "item": [
         {
-          "name": "List Carriers",
+          "name": "List Vessels (/api/vessels)",
           "request": {
             "method": "GET",
             "header": [
               { "key": "Accept", "value": "application/json" },
               { "key": "Authorization", "value": "Bearer {{token}}" }
             ],
-            "url": "{{base_url}}/carriers"
+            "url": "{{base_url}}/vessels"
           }
         },
         {
-          "name": "Create Carrier (Admin)",
-          "request": {
-            "method": "POST",
-            "header": [
-              { "key": "Accept", "value": "application/json" },
-              { "key": "Authorization", "value": "Bearer {{token}}" }
-            ],
-            "url": "{{base_url}}/carriers",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"code\": \"CT-004\",\n  \"name\": \"Garuda Cargo Nusantara\",\n  \"contact_email\": \"ops@garudacargo.test\"\n}",
-              "options": { "raw": { "language": "json" } }
-            }
-          }
-        },
-        {
-          "name": "List Locations",
+          "name": "Get Vessel AIS Position",
           "request": {
             "method": "GET",
             "header": [
               { "key": "Accept", "value": "application/json" },
               { "key": "Authorization", "value": "Bearer {{token}}" }
             ],
-            "url": "{{base_url}}/locations"
+            "url": "{{base_url}}/vessels/1/position"
           }
         },
         {
-          "name": "Create Location (Admin)",
+          "name": "Refresh Vessel AIS Signal",
           "request": {
             "method": "POST",
             "header": [
               { "key": "Accept", "value": "application/json" },
               { "key": "Authorization", "value": "Bearer {{token}}" }
             ],
-            "url": "{{base_url}}/locations",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"code\": \"BDO\",\n  \"name\": \"Hub Logistik Bandung\",\n  \"location_type\": \"HUB\",\n  \"city\": \"Bandung\",\n  \"country\": \"Indonesia\",\n  \"latitude\": -6.9175,\n  \"longitude\": 107.6191\n}",
-              "options": { "raw": { "language": "json" } }
-            }
+            "url": "{{base_url}}/vessels/1/position"
           }
         }
       ]
     },
     {
-      "name": "Exceptions",
+      "name": "Ports, Voyages, Containers & Manifests",
       "item": [
         {
-          "name": "List Shipment Exceptions",
+          "name": "List Sea Ports",
           "request": {
             "method": "GET",
             "header": [
               { "key": "Accept", "value": "application/json" },
               { "key": "Authorization", "value": "Bearer {{token}}" }
             ],
-            "url": "{{base_url}}/shipments/1/exceptions"
+            "url": "{{base_url}}/ports"
           }
         },
         {
-          "name": "Report Exception",
+          "name": "List Voyages",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": "{{base_url}}/voyages"
+          }
+        },
+        {
+          "name": "List Containers",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": "{{base_url}}/containers"
+          }
+        },
+        {
+          "name": "List Manifests",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": "{{base_url}}/manifests"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Port Weather, Maritime News & Exceptions",
+      "item": [
+        {
+          "name": "Get Port Weather & Marine Wave Data",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": "{{base_url}}/weather/port?port_id=5"
+          }
+        },
+        {
+          "name": "Get Maritime News",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": "{{base_url}}/maritime-news"
+          }
+        },
+        {
+          "name": "Report Shipment Exception",
           "request": {
             "method": "POST",
             "header": [
@@ -248,23 +260,39 @@
             "url": "{{base_url}}/shipments/1/exceptions",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"exception_code\": \"CUSTOMS_HOLD\",\n  \"title\": \"Customs document inspection\",\n  \"description\": \"Waiting for manifest verification.\",\n  \"severity\": \"HIGH\"\n}",
+              "raw": "{\n  \"exception_code\": \"PORT_CONGESTION\",\n  \"title\": \"Berth waiting queue at Tanjung Priok\",\n  \"severity\": \"MEDIUM\"\n}",
               "options": { "raw": { "language": "json" } }
             }
           }
-        },
+        }
+      ]
+    },
+    {
+      "name": "Admin User Management",
+      "item": [
         {
-          "name": "Update Exception",
+          "name": "List Users (Admin)",
           "request": {
-            "method": "PATCH",
+            "method": "GET",
             "header": [
               { "key": "Accept", "value": "application/json" },
               { "key": "Authorization", "value": "Bearer {{token}}" }
             ],
-            "url": "{{base_url}}/exceptions/1",
+            "url": "{{base_url}}/users"
+          }
+        },
+        {
+          "name": "Create User (Admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": "{{base_url}}/users",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"status\": \"RESOLVED\",\n  \"resolution_notes\": \"Manifest cleared and cargo released.\"\n}",
+              "raw": "{\n  \"name\": \"Port Operator 02\",\n  \"email\": \"operator02@cargotrace.example\",\n  \"role\": \"operator\",\n  \"preferred_language\": \"id\",\n  \"password\": \"ChangeMe123!\",\n  \"is_active\": true\n}",
               "options": { "raw": { "language": "json" } }
             }
           }

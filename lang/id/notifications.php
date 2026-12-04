@@ -33,6 +33,10 @@ return [
         'SHIPMENT_STATUS_MESSAGE' => 'Status pengiriman :shipment_number berubah dari :previous_status menjadi :current_status.',
         'DEPARTURE_DELAY_TITLE' => 'Keterlambatan pengiriman terdeteksi',
         'DEPARTURE_DELAY_MESSAGE' => 'Keberangkatan pengiriman :shipment_number terlambat :delay_minutes menit dari jadwal.',
+        'SHIPMENT_CANCELLED_TITLE' => 'Pengiriman dibatalkan',
+        'SHIPMENT_CANCELLED_MESSAGE' => 'Pengiriman :shipment_number telah dibatalkan oleh administrator.',
+        'OPERATOR_ASSIGNED_TITLE' => 'Penugasan operator pengiriman',
+        'OPERATOR_ASSIGNED_MESSAGE' => 'Anda ditugaskan mengawasi operasional pengiriman maritim :shipment_number.',
     ],
     'javascript' => [
         'unread_count' => ':count notifikasi belum dibaca',

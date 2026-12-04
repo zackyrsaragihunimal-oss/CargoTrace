@@ -12,10 +12,13 @@ class Carrier extends Model
 
     protected $fillable = [
         'code',
+        'scac_code',
         'name',
+        'carrier_type',
         'contact_email',
         'contact_phone',
         'website',
+        'country',
         'is_active',
     ];
 
@@ -29,5 +32,15 @@ class Carrier extends Model
     public function shipments(): HasMany
     {
         return $this->hasMany(Shipment::class);
+    }
+
+    public function vessels(): HasMany
+    {
+        return $this->hasMany(Vessel::class);
+    }
+
+    public function voyages(): HasMany
+    {
+        return $this->hasMany(Voyage::class);
     }
 }

@@ -51,6 +51,37 @@
             @yield('sidebar-menu')
         </nav>
 
+        <div class="menu-label" style="margin-top:14px;">{{ __('maritime.menu.master_group') }}</div>
+        <nav class="menu" aria-label="{{ __('maritime.menu.master_group') }}">
+            <a href="{{ route('voyages.index') }}" class="{{ request()->routeIs('voyages.*') ? 'active' : '' }}">
+                {{ __('maritime.menu.voyages') }}
+            </a>
+            <a href="{{ route('vessels.index') }}" class="{{ request()->routeIs('vessels.*') ? 'active' : '' }}">
+                {{ __('maritime.menu.vessels') }}
+            </a>
+            <a href="{{ route('ports.index') }}" class="{{ request()->routeIs('ports.*') ? 'active' : '' }}">
+                {{ __('maritime.menu.ports') }}
+            </a>
+            <a href="{{ route('containers.index') }}" class="{{ request()->routeIs('containers.*') ? 'active' : '' }}">
+                {{ __('maritime.menu.containers') }}
+            </a>
+            <a href="{{ route('manifests.index') }}" class="{{ request()->routeIs('manifests.*') ? 'active' : '' }}">
+                {{ __('maritime.menu.manifests') }}
+            </a>
+            <a href="{{ route('maritime-news.index') }}" class="{{ request()->routeIs('maritime-news.*') ? 'active' : '' }}">
+                {{ __('maritime.menu.news') }}
+            </a>
+        </nav>
+
+        @if (auth()->user()->isAdmin())
+            <div class="menu-label" style="margin-top:14px;">{{ __('maritime.menu.admin_group') }}</div>
+            <nav class="menu" aria-label="{{ __('maritime.menu.admin_group') }}">
+                <a href="{{ route('admin.users.index') }}" class="{{ request()->routeIs('admin.users.*') ? 'active' : '' }}">
+                    {{ __('maritime.menu.users') }}
+                </a>
+            </nav>
+        @endif
+
         <div class="sidebar-bottom">
             <form method="POST" action="{{ route('logout') }}">
                 @csrf

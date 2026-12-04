@@ -1,48 +1,47 @@
-# CargoTrace — Shipment Visibility & Tracking Platform
+# CargoTrace Maritime — Global Ocean Freight Visibility & Tracking Platform
 
-CargoTrace is a full-stack logistics shipment visibility and tracking platform built with **Laravel 12**, **MariaDB / MySQL**, **Laravel Reverb**, **Laravel Sanctum**, **Leaflet.js + OpenStreetMap**, and **Vite**.
+**CargoTrace Maritime** is an enterprise-grade sea cargo shipment visibility, voyage scheduling, container & manifest tracking, and port intelligence platform built with **Laravel 12**, **MariaDB / MySQL**, **Laravel Sanctum**, **Laravel Reverb**, **Leaflet.js + OpenStreetMap**, **Chart.js**, and **Tailwind CSS v4**.
 
-It solves fragmented shipment monitoring by centralizing shipment lifecycles, chronological event tracking, deterministic departure delay & ETA recalculation, exception management, real-time notifications, bilingual support (Indonesian & English), and a REST API.
+Focused specifically on **Indonesian archipelago (`Tol Laut` / Nusantara)** and **international maritime shipping lanes**, CargoTrace centralizes ocean bookings, vessel fleets, sea ports, voyage port calls, ISO containers, manifests / Bill of Lading documents, AIS telemetry status, marine weather context, official maritime news feeds, deterministic delay detection, and exception workflows.
 
 ---
 
-## Key Features
+## Core Platform Capabilities
 
-- **Role-Based Access Control (RBAC)**:
-  - **Admin**: Platform-wide analytics dashboard with real-time Reverb updates, shipment & exception management, operator assignment, audit logs, and carrier/location API administration.
-  - **Operator**: Create shipments, record chronological tracking events, report & resolve assigned exceptions, and monitor operational queues.
-  - **Customer**: Isolated view of own shipments, Indonesia national route map, event timeline, exceptions, and real-time notifications.
-- **Shipment Lifecycle & Tracking Business Rules**:
-  - Enforced status transitions: `CREATED` -> `BOOKED` (`BOOKING`) -> `PICKED_UP` (`PICKUP`) -> `IN_TRANSIT` (`DEPARTURE` / transit `ARRIVAL`) -> `ARRIVED` (destination `ARRIVAL`) -> `DELIVERED` (`DELIVERY`), plus `INSPECTION` (preserves current status).
-  - Chronological timestamp validation and terminal-state protection (`DELIVERED`, `CANCELLED`).
-- **Deterministic ETA & Delay Detection**:
-  - `ShipmentDelayService` compares actual `DEPARTURE` time against `expected_departure_at`, shifts `estimated_arrival_at`, and automatically opens a non-duplicated `DEPARTURE_DELAY` exception when delay meets the configurable threshold (`CARGOTRACE_DEPARTURE_DELAY_THRESHOLD_MINUTES`, default `60`).
-- **Exception Management**:
-  - Manual exception reporting (`LOW`, `MEDIUM`, `HIGH`, `CRITICAL`), admin operator assignment, status progression (`OPEN`, `IN_PROGRESS`, `RESOLVED`) with mandatory resolution notes, audit logging, and notifications.
-- **Indonesia National Route Map & External Weather Context**:
-  - Powered by **Leaflet.js + OpenStreetMap** using database origin/destination coordinates and official tracking events (explicitly event-based, not live GPS).
-  - External weather context via **Open-Meteo API** using Laravel HTTP Client with timeout/error handling and caching (informational context only, not delay prediction).
-- **JEK Live Assistant**:
-  - Embedded on Admin, Operator, and Customer dashboards with role-adapted greetings, Indonesian/English support, quick Q&A chips, and Information Mode.
-- **Bilingual Support (ID / EN)**:
-  - Indonesian default with complete English translation across layouts, auth, dashboards, shipments, tracking, exceptions, notifications, validation, JEK, and map.
-- **REST API (Laravel Sanctum)**:
-  - Token-based authentication (`/api/register`, `/api/login`, `/api/logout`, `/api/user`) and full CRUD/tracking/resource/exception endpoints under `/api/*`.
+- **Role-Based Access Control (RBAC & IDOR Protection)**:
+  - **Administrator**: Full platform governance, User Management CRUD (with self-deactivation and last-active-admin protection), Vessel & Port master data management, shipment editing/cancellation, operator assignment, audit trails, and interactive Chart.js analytics.
+  - **Logistics Operator**: Operational visibility restricted strictly to assigned shipments (`operator_id`) and assigned exceptions, chronological maritime tracking milestone recording, voyage/container/manifest management, and exception resolution.
+  - **Customer**: Strictly isolated visibility of owned bookings/shipments, containers, manifests, interactive sea corridor map, port weather, and bilingual real-time notifications.
+- **Maritime Domain Modules**:
+  - **Vessels Fleet (`/vessels`)**: IMO number, MMSI, call sign, TEU capacity, DWT, service speed, operational status (`ACTIVE`, `AT_SEA`, `IN_PORT`, `MAINTENANCE`, `INACTIVE`), and AIS telemetry status.
+  - **Sea Ports (`/ports`)**: Indonesian domestic hubs (Tanjung Priok, Tanjung Perak, Belawan, Tanjung Emas, Makassar, Bitung, Balikpapan, Batam, Banjarmasin, Benoa, Sorong, Jayapura) and international transshipment hubs (Singapore, Port Klang, Shanghai, Tokyo, Dubai, Rotterdam, Sydney, Los Angeles) with UN/LOCODE, berth counts, draft limits, marine weather, and port-tagged maritime news.
+  - **Voyages & Sailing Schedules (`/voyages`)**: Multi-stop sailing routes (`ORIGIN`, ordered `TRANSIT` calls, `DESTINATION`), ETD/ETA/ATD/ATA schedules, and voyage status progression.
+  - **Containers (`/containers`) & Manifests / B/L (`/manifests`)**: ISO container numbers (`20GP`/`40GP`/`40HC`/`20RF`/`40RF`), customs seals, weight/volume, reefer temperatures, hazmat flags, and customs clearance status (`DRAFT`, `SUBMITTED`, `CLEARED`, `HOLD`).
+- **Unified Lifecycle & Deterministic Delay Rules**:
+  - `TrackingService` enforces chronological timestamps, terminal-state protection (`DELIVERED`, `CANCELLED`), and sequential transitions supporting both canonical tracking events (`BOOKING`, `PICKUP`, `DEPARTURE`, `ARRIVAL`, `DELIVERY`, `INSPECTION`) and maritime milestones (`BOOKING_CONFIRMED`, `LOADING`, `VESSEL_DEPARTED`, `PORT_ARRIVAL`, `CUSTOMS_INSPECTION`, `DELIVERED`).
+  - `ShipmentDelayService` recalculates `estimated_arrival_at` when departure trails `expected_departure_at` and creates a non-duplicated `DEPARTURE_DELAY` exception at the configurable `CARGOTRACE_DEPARTURE_DELAY_THRESHOLD_MINUTES` threshold (default `60`).
+- **AIS Vessel Position Architecture (`AisService`)**:
+  - Classifies position freshness honestly as `LIVE` (`<= 15m`), `DELAYED` (`<= 180m`), `STALE` (`<= 24h`), or `UNAVAILABLE`.
+  - Uses `MockAisProvider` in demo/local mode (explicitly badged `[DEMO/MOCK]`) and returns `AWAITING_API_KEY` (`UNAVAILABLE`) when live external credentials are absent. Never fabricates live GPS or overrides official booking status.
+- **Marine Port Weather & Official Maritime News**:
+  - **Open-Meteo Forecast + Marine API** provides origin, transit, and destination port temperature, wind speed/direction, precipitation, and wave height with 15-minute caching and safe error fallback.
+  - **Maritime News (`MaritimeNewsService`)** parses official maritime RSS/Atom feeds via Laravel HTTP Client (`LIBXML_NONET`), deduplicates via URL hash, tags matching sea ports, and shows a transparent empty state when offline.
+- **Bilingual UI (Indonesian Default + Full English)** & **JEK Live Assistant**.
 
 ---
 
 ## Tech Stack
 
-- **Backend**: PHP 8.2+, Laravel 12, Laravel Sanctum, Laravel Reverb
-- **Database**: MariaDB 10.4 / MySQL 8+ (SQLite `:memory:` for automated tests)
-- **Frontend**: Blade, Tailwind CSS v4, Vanilla JS, Vite 7, Leaflet.js + OpenStreetMap
+- **Backend**: PHP 8.2+, Laravel 12 (`v12.75.0+`), Laravel Sanctum, Laravel Reverb
+- **Database**: MariaDB 10.4 / MySQL 8+ (SQLite `:memory:` for PHPUnit)
+- **Frontend**: Blade Templates, Tailwind CSS v4, Vanilla JS, Vite 7, Leaflet.js + OpenStreetMap, Chart.js 4
 - **Testing**: PHPUnit 11 (`php artisan test`)
 
 ---
 
 ## Local Setup
 
-1. **Clone & install dependencies**:
+1. **Install dependencies**:
    ```bash
    composer install
    npm install
@@ -52,36 +51,41 @@ It solves fragmented shipment monitoring by centralizing shipment lifecycles, ch
    cp .env.example .env
    php artisan key:generate
    ```
-   Configure `DB_*` and optional `CARGOTRACE_DEPARTURE_DELAY_THRESHOLD_MINUTES` / `CARGOTRACE_WEATHER_API_URL` in `.env`.
-3. **Database migrations & seeders**:
+   Configure `DB_*` credentials and optional `CARGOTRACE_AIS_DRIVER` / `CARGOTRACE_WEATHER_*` values in `.env`.
+3. **Run migrations & core master data**:
    ```bash
    php artisan migrate
    php artisan db:seed
    ```
-   To create an Admin or Operator account securely via CLI:
+4. **(Optional) Populate synthetic maritime dataset (50+ customers & 55+ maritime bookings/shipments)**:
+   ```bash
+   php artisan db:seed --class=MaritimeDemoSeeder
+   ```
+   *Note: `MaritimeDemoSeeder` is strictly idempotent and preserves existing user accounts. Default demo accounts use `CARGOTRACE_DEMO_PASSWORD` (default `CargoTraceDemo#2026` if unset; never use demo accounts in production).*
+5. **Create an Administrator or Operator interactively**:
    ```bash
    php artisan cargotrace:create-user
    ```
-4. **Build frontend assets & run servers**:
+6. **Build frontend assets & serve locally**:
    ```bash
    npm run build
    php artisan serve
-   php artisan reverb:start
    ```
 
 ---
 
-## Running Automated Tests
+## Automated Testing
 
 ```bash
 php artisan test
 ```
 
-The test suite covers authentication security, RBAC authorization, shipment creation & filtering, chronological tracking & status transitions, departure delay & ETA rules, exception management, bilingual notifications & broadcasting, external weather fallback, and REST API endpoints.
+Test suites cover authentication rate limiting & active-user checks, RBAC & IDOR isolation across shipments/containers/manifests/users, last-active-admin guards, tracking status transitions & sea milestones, departure delay rules, AIS freshness & missing-key behavior, RSS parsing & weather error handling, Leaflet map non-fabrication of unmapped events, bilingual notifications, and 50+ seeder idempotency.
 
 ---
 
-## Technical Documentation & API
+## Documentation & Production Deployment
 
-- [Technical Documentation (ERD, Architecture, Attribution)](docs/TECHNICAL_DOCUMENTATION.md)
-- [Postman Collection (v2.1)](docs/API_POSTMAN_COLLECTION.json)
+- [Technical Documentation (Architecture, Mermaid ERD, Data Dictionary, Role Matrix, Attributions)](docs/TECHNICAL_DOCUMENTATION.md)
+- [Production Hosting & Rollback Guide (cPanel & VPS)](docs/DEPLOYMENT_GUIDE.md)
+- [Postman API Collection (v2.1)](docs/API_POSTMAN_COLLECTION.json)

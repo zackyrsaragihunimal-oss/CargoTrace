@@ -127,10 +127,12 @@ return [
         'active_routes_count' => ':count rute pengiriman ditampilkan',
     ],
     'weather' => [
-        'title' => 'Informasi Cuaca Lokasi Tujuan',
+        'title' => 'Informasi Cuaca Pelabuhan',
         'subtitle' => 'Cakupan Wilayah Indonesia • Riwayat Event Tracking',
         'temperature' => 'Suhu',
         'wind' => 'Kecepatan Angin',
+        'source' => 'Sumber Data',
+        'observed_at' => 'Waktu Observasi',
         'unavailable' => 'Data cuaca eksternal sedang tidak tersedia.',
         'conditions' => [
             'clear' => 'Cerah',

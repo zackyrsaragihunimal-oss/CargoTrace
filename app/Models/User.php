@@ -94,4 +94,9 @@ class User extends Authenticatable
     {
         return $this->hasMany(Shipment::class, 'customer_id');
     }
+
+    public function createdManifests(): HasMany
+    {
+        return $this->hasMany(Manifest::class, 'created_by');
+    }
 }

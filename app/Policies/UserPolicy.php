@@ -25,4 +25,9 @@ class UserPolicy
     {
         return (bool) $user->is_active && $user->isAdmin();
     }
+
+    public function delete(User $user, User $target): bool
+    {
+        return (bool) $user->is_active && $user->isAdmin() && (int) $user->id !== (int) $target->id;
+    }
 }

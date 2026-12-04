@@ -3,10 +3,15 @@
 namespace App\Http\Controllers;
 
 use App\Models\AuditLog;
+use App\Models\Container;
+use App\Models\Location;
+use App\Models\MaritimeNews;
 use App\Models\Shipment;
 use App\Models\ShipmentException;
 use App\Models\TrackingEvent;
 use App\Models\User;
+use App\Models\Vessel;
+use App\Models\Voyage;
 use App\Services\ShipmentMapService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
@@ -96,6 +101,11 @@ class DashboardController extends Controller
             'totalCustomers' => User::where('role', 'customer')->count(),
             'totalOperators' => User::where('role', 'operator')->count(),
             'openExceptions' => ShipmentException::whereIn('status', ['OPEN', 'IN_PROGRESS'])->count(),
+            'totalVessels' => Vessel::where('is_active', true)->count(),
+            'activeVoyages' => Voyage::whereIn('status', ['SCHEDULED', 'BOARDING_CARGO', 'UNDERWAY', 'DELAYED'])->count(),
+            'totalPorts' => Location::where('is_active', true)->where('is_sea_port', true)->count(),
+            'totalContainers' => Container::count(),
+            'maritimeNewsCount' => MaritimeNews::count(),
 
             'shipmentStatusCounts' => $shipmentStatusCounts,
             'activeShipments' => $activeShipments,
@@ -107,6 +117,8 @@ class DashboardController extends Controller
             'recentShipments' => $recentShipments = Shipment::with([
                 'customer',
                 'carrier',
+                'vessel',
+                'voyage',
                 'originLocation',
                 'destinationLocation',
                 'trackingEvents.location',

@@ -38,5 +38,6 @@ return [
         'IN_TRANSIT' => 'IN TRANSIT',
         'ARRIVED' => 'ARRIVED',
         'DELIVERED' => 'DELIVERED',
+        'CANCELLED' => 'CANCELLED',
     ],
 ];

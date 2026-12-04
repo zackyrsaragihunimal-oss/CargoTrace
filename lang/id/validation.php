@@ -22,6 +22,13 @@ return [
         'array' => ':attribute minimal :min item.',
     ],
     'numeric' => ':attribute harus berupa angka.',
+    'password' => [
+        'letters' => ':attribute harus mengandung minimal satu huruf.',
+        'mixed' => ':attribute harus mengandung huruf besar dan huruf kecil.',
+        'numbers' => ':attribute harus mengandung minimal satu angka.',
+        'symbols' => ':attribute harus mengandung minimal satu simbol.',
+        'uncompromised' => ':attribute tersebut pernah bocor; gunakan yang lebih aman.',
+    ],
     'required' => ':attribute wajib diisi.',
     'required_if' => ':attribute wajib diisi ketika :other bernilai :value.',
     'string' => ':attribute harus berupa teks.',

@@ -5,13 +5,14 @@ namespace Tests\Feature;
 use App\Models\User;
 use App\Models\Shipment;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 class ShipmentUpdateAuthorizationTest extends TestCase
 {
     use RefreshDatabase;
 
-    /** @test */
+    #[Test]
     public function admin_can_update_shipment()
     {
         $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
@@ -29,7 +30,7 @@ class ShipmentUpdateAuthorizationTest extends TestCase
         ]);
     }
 
-    /** @test */
+    #[Test]
     public function operator_cannot_update_any_shipment()
     {
         $operator = User::factory()->create(['role' => 'operator', 'is_active' => true]);
@@ -47,7 +48,7 @@ class ShipmentUpdateAuthorizationTest extends TestCase
         ]);
     }
 
-    /** @test */
+    #[Test]
     public function operator_cannot_update_shipment_assigned_to_another_operator()
     {
         $operatorA = User::factory()->create(['role' => 'operator', 'is_active' => true]);
@@ -66,7 +67,7 @@ class ShipmentUpdateAuthorizationTest extends TestCase
         ]);
     }
 
-    /** @test */
+    #[Test]
     public function customer_cannot_update_shipment()
     {
         $customer = User::factory()->create(['role' => 'customer', 'is_active' => true]);

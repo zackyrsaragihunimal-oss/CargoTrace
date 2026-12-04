@@ -277,7 +277,6 @@
                 + {{ __('shipments.create_button') }}
             </a>
         @endif
-        </div>
     </div>
 
     <div class="shipment-panel">
@@ -329,7 +328,7 @@
 
             <button type="submit">{{ __("shipments.search") }}</button>
 
-            @if ($search || $status)
+            @if ($search || $status || $carrierId || !empty($delayedOnly))
                 <a href="{{ route('shipments.index') }}">{{ __("shipments.reset") }}</a>
             @endif
 

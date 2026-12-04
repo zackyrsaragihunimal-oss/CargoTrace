@@ -127,10 +127,12 @@ return [
         'active_routes_count' => ':count shipment routes displayed',
     ],
     'weather' => [
-        'title' => 'Destination Weather Context',
+        'title' => 'Port Weather Information',
         'subtitle' => 'Indonesia Coverage • Official Tracking Event History',
         'temperature' => 'Temperature',
         'wind' => 'Wind Speed',
+        'source' => 'Data Source',
+        'observed_at' => 'Observation Time',
         'unavailable' => 'External weather data is currently unavailable.',
         'conditions' => [
             'clear' => 'Clear',

@@ -60,10 +60,15 @@ return [
     ],
     'codes' => [
         'DEPARTURE_DELAY' => 'Departure Delay',
+        'ARRIVAL_DELAY' => 'Arrival Delay',
         'DOCUMENTATION_ISSUE' => 'Documentation Issue',
         'PORT_CONGESTION' => 'Port Congestion',
+        'WEATHER_DELAY' => 'Severe Marine Weather',
         'CUSTOMS_HOLD' => 'Customs Hold',
+        'MISROUTED' => 'Misrouted Cargo',
         'DAMAGED' => 'Damaged Cargo',
+        'VESSEL_DELAY' => 'Vessel Schedule Delay',
+        'EQUIPMENT_ISSUE' => 'Container / Reefer Issue',
     ],
     'validation' => [
         'shipment_required' => 'A shipment must be selected.',

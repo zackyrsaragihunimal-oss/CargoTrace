@@ -18,6 +18,22 @@ return [
         'open_in_progress' => 'OPEN / IN PROGRESS',
         'resolved_exceptions' => 'RESOLVED EXCEPTIONS',
         'tracking_today' => 'TRACKING UPDATES TODAY',
+        'assigned_shipments' => 'ASSIGNED SHIPMENTS',
+        'active_shipments' => 'ACTIVE SHIPMENTS',
+        'delayed_shipments' => 'DELAYED SHIPMENTS',
+        'upcoming_arrivals' => '48H ARRIVALS',
+    ],
+
+    'assigned_shipments_section' => [
+        'title' => 'My Assigned Maritime Shipments',
+        'empty' => 'No shipments have been assigned to your operator account yet.',
+        'shipment' => 'Shipment No.',
+        'customer' => 'Customer',
+        'route' => 'Port Route',
+        'status' => 'Status',
+        'eta' => 'Latest ETA',
+        'action' => 'Action',
+        'view' => 'View Details',
     ],
 
     'exceptions' => [

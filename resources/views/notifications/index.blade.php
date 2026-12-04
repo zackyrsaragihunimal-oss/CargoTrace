@@ -373,6 +373,7 @@
                             </form>
                         @endif
                     </div>
+                    </div>
                 @endforeach
             </div>
         @endif

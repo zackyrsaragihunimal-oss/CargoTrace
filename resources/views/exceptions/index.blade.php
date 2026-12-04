@@ -6,7 +6,7 @@
 @section('sidebar-menu')
     <a href="{{ route('shipments.index') }}"
        class="{{ request()->routeIs('shipments.*') ? 'active' : '' }}">
-        {{ __('exceptions.menu_shipments ?? shipments.menu') !== 'exceptions.menu_shipments ?? shipments.menu' ? __('shipments.menu') : __('shipments.menu') }}
+        {{ __('shipments.menu') }}
     </a>
 
     @if (in_array(auth()->user()->role, ['admin', 'operator'], true))

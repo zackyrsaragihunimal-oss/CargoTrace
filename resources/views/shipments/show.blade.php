@@ -13,72 +13,6 @@
 
 @section('content')
 
-    @if(auth()->user()->isAdmin() && auth()->user()->is_active)
-        <div class="ct-panel">
-            <div class="ct-panel-heading">
-                <h3>{{ __('admin.assign_operator') }}</h3>
-            </div>
-            <form id="assign-operator-form" method="POST" action="{{ url('/api/shipments/' . $shipment->id . '/assign-operator') }}" style="display:flex; flex-wrap:wrap; align-items:center; gap:10px;">
-                @csrf
-                <label for="operator_id" style="font-size:12px; font-weight:700; color:#334155;">{{ __('admin.select_operator') }}</label>
-                <select name="operator_id" id="operator_id" style="min-height:40px; padding:8px 12px; border:1px solid #cbd5e1; border-radius:8px; font-size:12px;">
-                    <option value="">-- {{ __('admin.no_operator') }} --</option>
-                    @foreach(($operators ?? collect()) as $op)
-                        <option value="{{ $op->id }}" {{ (int) $shipment->operator_id === (int) $op->id ? 'selected' : '' }}>
-                            {{ $op->name }} (ID: {{ $op->id }})
-                        </option>
-                    @endforeach
-                </select>
-                <button type="submit" class="ct-back" style="background:#287A57; color:#fff; border-color:#287A57; cursor:pointer;">{{ __('admin.assign_button') }}</button>
-            </form>
-            <div id="assign-operator-result" style="margin-top:10px; font-size:12px; font-weight:600;" aria-live="polite"></div>
-        </div>
-        <script>
-            document.getElementById('assign-operator-form').addEventListener('submit', async function(e) {
-                e.preventDefault();
-                const form = e.target;
-                const resultDiv = document.getElementById('assign-operator-result');
-                const operatorSelect = form.querySelector('#operator_id');
-                try {
-                    const response = await fetch(form.action, {
-                        method: 'POST',
-                        headers: {
-                            'X-Requested-With': 'XMLHttpRequest',
-                            'X-CSRF-TOKEN': '{{ csrf_token() }}',
-                            'Accept': 'application/json',
-                            'Content-Type': 'application/json',
-                        },
-                        body: JSON.stringify({
-                            operator_id: operatorSelect.value ? Number(operatorSelect.value) : null
-                        }),
-                        credentials: 'same-origin'
-                    });
-                    const payload = await response.json().catch(() => ({}));
-                    if (response.ok) {
-                        const msg = document.createElement('span');
-                        msg.style.color = '#1D6245';
-                        msg.textContent = payload.message || '{{ __('admin.assign_success') }}';
-                        resultDiv.replaceChildren(msg);
-                        const opDisplay = document.getElementById('assigned-operator-display');
-                        if (opDisplay && payload.data) {
-                            opDisplay.textContent = payload.data.operator?.name || '{{ __('admin.no_operator') }}';
-                        }
-                    } else {
-                        const msg = document.createElement('span');
-                        msg.style.color = '#b91c1c';
-                        msg.textContent = payload.message || '{{ __('admin.assign_error') }}';
-                        resultDiv.replaceChildren(msg);
-                    }
-                } catch {
-                    const msg = document.createElement('span');
-                    msg.style.color = '#b91c1c';
-                    msg.textContent = '{{ __('admin.assign_error') }}';
-                    resultDiv.replaceChildren(msg);
-                }
-            });
-        </script>
-    @endif
-
 <style>
     .ct-detail {
         width: 100%;
@@ -545,9 +479,21 @@
             <p>{{ __('shipments.detail_description') }}</p>
         </div>
 
-        <a href="{{ route('shipments.index') }}" class="ct-back">
-            {{ __('shipments.back') }}
-        </a>
+        <div class="ct-m-actions">
+            @if (auth()->user()->isAdmin() && auth()->user()->is_active)
+                <a href="{{ route('shipments.edit', $shipment) }}" class="ct-btn ct-btn-navy">{{ __('maritime.common.edit') }}</a>
+                @if (! in_array($shipment->current_status, ['DELIVERED', 'CANCELLED'], true))
+                    <form method="POST" action="{{ route('shipments.cancel', $shipment) }}" onsubmit="return confirm('{{ __('maritime.common.confirm_delete') }}');">
+                        @csrf
+                        @method('PATCH')
+                        <button type="submit" class="ct-btn ct-btn-danger">{{ __('maritime.shipment_fields.cancel_button') }}</button>
+                    </form>
+                @endif
+            @endif
+            <a href="{{ route('shipments.index') }}" class="ct-back">
+                {{ __('shipments.back') }}
+            </a>
+        </div>
     </div>
 
     {{-- HERO SHIPMENT --}}
@@ -622,28 +568,87 @@
             <span>{{ __('shipments.weather.subtitle') }}</span>
         </div>
 
-        @if (!empty($weather) && !empty($weather['available']))
-            <div class="ct-grid">
-                <div class="ct-info">
-                    <small>{{ __('shipments.location') }}</small>
-                    <strong>{{ $weather['location'] ?? ($shipment->destinationLocation->city ?? '-') }}</strong>
-                </div>
-                <div class="ct-info">
-                    <small>{{ __('shipments.weather.temperature') }}</small>
-                    <strong>{{ $weather['temperature_c'] }} &deg;C ({{ __('shipments.weather.conditions.' . ($weather['condition_key'] ?? 'unknown')) }})</strong>
-                </div>
-                <div class="ct-info">
-                    <small>{{ __('shipments.weather.wind') }}</small>
-                    <strong>{{ $weather['wind_speed_kmh'] ?? '-' }} km/h</strong>
-                </div>
+        @foreach (['origin' => $maritimeWeather['origin'] ?? null, 'destination' => $maritimeWeather['destination'] ?? null] as $weatherType => $weatherData)
+            <div style="margin-bottom:16px;">
+                <h4 style="margin-bottom:10px;">
+                    {{ $weatherType === 'origin' ? __('maritime.shipment_fields.origin_weather') : __('maritime.shipment_fields.destination_weather') }}
+                </h4>
+
+                @if (!empty($weatherData['available']))
+                    <div class="ct-grid">
+                        <div class="ct-info">
+                            <small>{{ __('shipments.weather.title') }}</small>
+                            <strong>{{ $weatherData['location'] ?? '-' }}</strong>
+                        </div>
+                        <div class="ct-info">
+                            <small>{{ __('shipments.weather.temperature') }}</small>
+                            <strong>{{ $weatherData['temperature_c'] ?? '-' }} &deg;C</strong>
+                            <span>{{ __('shipments.weather.conditions.' . ($weatherData['condition_key'] ?? 'unknown')) }}</span>
+                        </div>
+                        <div class="ct-info">
+                            <small>{{ __('shipments.weather.wind') }}</small>
+                            <strong>{{ $weatherData['wind_speed_kmh'] ?? '-' }} km/h</strong>
+                            <span>{{ __('maritime.ports.wind_direction') }}: {{ $weatherData['wind_direction_deg'] ?? '-' }}&deg;</span>
+                        </div>
+                        <div class="ct-info">
+                            <small>{{ __('maritime.ports.wave_height') }}</small>
+                            <strong>{{ $weatherData['wave_height_m'] ?? '-' }} m</strong>
+                            <span>{{ __('maritime.ports.precipitation') }}: {{ $weatherData['precipitation_mm'] ?? '-' }} mm</span>
+                        </div>
+                    </div>
+                    <div class="ct-footer-note">
+                        {{ __('shipments.weather.source') }}: {{ $weatherData['source'] ?? 'Open-Meteo' }}
+                        &middot;
+                        {{ __('shipments.weather.observed_at') }}: {{ $weatherData['observed_at'] ?? '-' }}
+                    </div>
+                @else
+                    <div class="ct-footer-note">
+                        <strong>{{ $weatherData['source'] ?? 'Open-Meteo' }}:</strong>
+                        {{ __('shipments.weather.unavailable') }}
+                    </div>
+                @endif
             </div>
-        @else
-            <div class="ct-footer-note">
-                <strong>{{ $weather['source'] ?? 'Weather' }}:</strong>
-                <span>{{ __('shipments.weather.unavailable') }}</span>
-            </div>
-        @endif
+        @endforeach
     </section>
+
+    @if ($shipment->vessel && !empty($aisStatus))
+        <section class="ct-panel">
+            <div class="ct-panel-heading">
+                <div>
+                    <h3>{{ __('maritime.ais.title') }} &mdash; {{ $shipment->vessel->name }}</h3>
+                    <span>{{ $shipment->vessel->imo_number }} &middot; {{ $aisStatus['source_provider'] ?? 'AIS' }}</span>
+                </div>
+                <span class="ct-pill {{ $aisStatus['feed_status'] === 'LIVE' ? '' : ($aisStatus['feed_status'] === 'DELAYED' ? 'ct-pill-amber' : 'ct-pill-slate') }}">
+                    {{ __('maritime.ais.statuses.' . ($aisStatus['feed_status'] ?? 'UNAVAILABLE')) }}
+                </span>
+            </div>
+
+            @if (!empty($aisStatus['is_mock']))
+                <div class="ct-alert ct-alert-info">{{ __('maritime.ais.mock_disclaimer') }}</div>
+            @elseif (($aisStatus['status_reason'] ?? '') === 'AWAITING_API_KEY')
+                <div class="ct-alert ct-alert-warning">{{ __('maritime.ais.awaiting_api_key') }}</div>
+            @endif
+
+            @if (!empty($aisStatus['available']))
+                <div class="ct-grid">
+                    <div class="ct-info">
+                        <small>{{ __('maritime.ais.coordinates') }}</small>
+                        <strong>{{ $aisStatus['latitude'] }}, {{ $aisStatus['longitude'] }}</strong>
+                    </div>
+                    <div class="ct-info">
+                        <small>{{ __('maritime.ais.speed_course') }}</small>
+                        <strong>{{ $aisStatus['speed_knots'] ?? '-' }} kn / {{ $aisStatus['course_deg'] ?? '-' }}&deg;</strong>
+                    </div>
+                    <div class="ct-info">
+                        <small>{{ __('maritime.ais.observed_at') }}</small>
+                        <strong>{{ $aisStatus['observed_at'] ?? '-' }}</strong>
+                    </div>
+                </div>
+            @else
+                <div class="ct-footer-note"><strong>AIS:</strong><span>{{ __('maritime.ais.unavailable_notice') }}</span></div>
+            @endif
+        </section>
+    @endif
 
     {{-- SHIPMENT INFORMATION --}}
     <section class="ct-panel">
@@ -687,8 +692,102 @@
                 <small>{{ __('admin.assigned_operator') }}</small>
                 <strong id="assigned-operator-display">{{ $shipment->operator?->name ?? __('admin.no_operator') }}</strong>
             </div>
+
+            <div class="ct-info">
+                <small>{{ __('maritime.shipment_fields.vessel') }}</small>
+                <strong>
+                    @if ($shipment->vessel)
+                        <a href="{{ route('vessels.show', $shipment->vessel) }}" style="color:#1D6245; text-decoration:none;">{{ $shipment->vessel->name }} ({{ $shipment->vessel->imo_number }})</a>
+                    @else
+                        -
+                    @endif
+                </strong>
+            </div>
+
+            <div class="ct-info">
+                <small>{{ __('maritime.shipment_fields.voyage') }}</small>
+                <strong>
+                    @if ($shipment->voyage)
+                        <a href="{{ route('voyages.show', $shipment->voyage) }}" style="color:#1D6245; text-decoration:none;">{{ $shipment->voyage->voyage_number }}</a>
+                    @else
+                        -
+                    @endif
+                </strong>
+            </div>
+
+            <div class="ct-info">
+                <small>{{ __('maritime.shipment_fields.bill_of_lading') }} / {{ __('maritime.shipment_fields.shipping_mode') }}</small>
+                <strong>{{ $shipment->bill_of_lading_number ?? '-' }} ({{ $shipment->shipping_mode ?? 'FCL' }}{{ $shipment->incoterms ? ' · ' . $shipment->incoterms : '' }})</strong>
+            </div>
         </div>
     </section>
+
+    @if(auth()->user()->isAdmin() && auth()->user()->is_active)
+        <section class="ct-panel" aria-label="{{ __('admin.assign_operator') }}">
+            <div class="ct-panel-heading">
+                <h3>{{ __('admin.assign_operator') }}</h3>
+                <span>{{ __('shipments.information_title') }}</span>
+            </div>
+            <form id="assign-operator-form" method="POST" action="{{ url('/api/shipments/' . $shipment->id . '/assign-operator') }}" style="display:flex; flex-wrap:wrap; align-items:center; gap:10px;">
+                @csrf
+                <label for="operator_id" style="font-size:12px; font-weight:700; color:#334155;">{{ __('admin.select_operator') }}</label>
+                <select name="operator_id" id="operator_id" style="min-height:40px; padding:8px 12px; border:1px solid #cbd5e1; border-radius:8px; font-size:12px;">
+                    <option value="">-- {{ __('admin.no_operator') }} --</option>
+                    @foreach(($operators ?? collect()) as $op)
+                        <option value="{{ $op->id }}" {{ (int) $shipment->operator_id === (int) $op->id ? 'selected' : '' }}>
+                            {{ $op->name }} (ID: {{ $op->id }})
+                        </option>
+                    @endforeach
+                </select>
+                <button type="submit" class="ct-back" style="background:#287A57; color:#fff; border-color:#287A57; cursor:pointer;">{{ __('admin.assign_button') }}</button>
+            </form>
+            <div id="assign-operator-result" style="margin-top:10px; font-size:12px; font-weight:600;" aria-live="polite"></div>
+        </section>
+        <script>
+            document.getElementById('assign-operator-form').addEventListener('submit', async function(e) {
+                e.preventDefault();
+                const form = e.target;
+                const resultDiv = document.getElementById('assign-operator-result');
+                const operatorSelect = form.querySelector('#operator_id');
+                try {
+                    const response = await fetch(form.action, {
+                        method: 'POST',
+                        headers: {
+                            'X-Requested-With': 'XMLHttpRequest',
+                            'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                            'Accept': 'application/json',
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({
+                            operator_id: operatorSelect.value ? Number(operatorSelect.value) : null
+                        }),
+                        credentials: 'same-origin'
+                    });
+                    const payload = await response.json().catch(() => ({}));
+                    if (response.ok) {
+                        const msg = document.createElement('span');
+                        msg.style.color = '#1D6245';
+                        msg.textContent = payload.message || '{{ __('admin.assign_success') }}';
+                        resultDiv.replaceChildren(msg);
+                        const opDisplay = document.getElementById('assigned-operator-display');
+                        if (opDisplay && payload.data) {
+                            opDisplay.textContent = payload.data.operator?.name || '{{ __('admin.no_operator') }}';
+                        }
+                    } else {
+                        const msg = document.createElement('span');
+                        msg.style.color = '#b91c1c';
+                        msg.textContent = payload.message || '{{ __('admin.assign_error') }}';
+                        resultDiv.replaceChildren(msg);
+                    }
+                } catch {
+                    const msg = document.createElement('span');
+                    msg.style.color = '#b91c1c';
+                    msg.textContent = '{{ __('admin.assign_error') }}';
+                    resultDiv.replaceChildren(msg);
+                }
+            });
+        </script>
+    @endif
 
     {{-- SCHEDULE --}}
     <section class="ct-panel">
@@ -782,6 +881,71 @@
         </div>
     </section>
 
+    {{-- CONTAINERS & MANIFESTS --}}
+    <div class="ct-m-grid-2">
+        <section class="ct-panel">
+            <div class="ct-panel-heading">
+                <h3>{{ __('maritime.menu.containers') }}</h3>
+                @if (in_array(auth()->user()->role, ['admin', 'operator'], true))
+                    <a href="{{ route('containers.create', ['shipment_id' => $shipment->id]) }}" class="ct-btn ct-btn-sm ct-btn-outline">+ {{ __('maritime.common.create') }}</a>
+                @endif
+            </div>
+            <div class="ct-table-wrap">
+                <table class="ct-table" style="min-width:340px;">
+                    <thead>
+                        <tr>
+                            <th>{{ __('maritime.containers.container_number') }}</th>
+                            <th>{{ __('maritime.containers.size_type') }}</th>
+                            <th>{{ __('maritime.common.status') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse ($shipment->containers as $c)
+                            <tr>
+                                <td><a href="{{ route('containers.show', $c) }}">{{ $c->container_number }}</a></td>
+                                <td>{{ $c->size_type }}</td>
+                                <td>{{ __('maritime.containers.statuses.' . $c->status) }}</td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="3" class="ct-empty">{{ __('maritime.common.empty') }}</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="ct-panel">
+            <div class="ct-panel-heading">
+                <h3>{{ __('maritime.menu.manifests') }}</h3>
+                @if (in_array(auth()->user()->role, ['admin', 'operator'], true))
+                    <a href="{{ route('manifests.create', ['shipment_id' => $shipment->id]) }}" class="ct-btn ct-btn-sm ct-btn-outline">+ {{ __('maritime.common.create') }}</a>
+                @endif
+            </div>
+            <div class="ct-table-wrap">
+                <table class="ct-table" style="min-width:340px;">
+                    <thead>
+                        <tr>
+                            <th>{{ __('maritime.manifests.manifest_number') }}</th>
+                            <th>{{ __('maritime.manifests.bill_of_lading_number') }}</th>
+                            <th>{{ __('maritime.manifests.customs_status') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse ($shipment->manifests as $m)
+                            <tr>
+                                <td><a href="{{ route('manifests.show', $m) }}">{{ $m->manifest_number }}</a></td>
+                                <td>{{ $m->bill_of_lading_number ?? '-' }}</td>
+                                <td>{{ __('maritime.manifests.statuses.' . $m->customs_status) }}</td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="3" class="ct-empty">{{ __('maritime.common.empty') }}</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+
     {{-- TRACKING --}}
     <section class="ct-panel">
         <div class="ct-panel-heading">
@@ -819,6 +983,17 @@
                         <option value="ARRIVAL">{{ __('shipments.events.ARRIVAL') }}</option>
                         <option value="DELIVERY">{{ __('shipments.events.DELIVERY') }}</option>
                         <option value="INSPECTION">{{ __('shipments.events.INSPECTION') }}</option>
+                        <optgroup label="{{ __('maritime.brand_subtitle') }}">
+                            <option value="BOOKING_CONFIRMED">{{ __('maritime.milestones.BOOKING_CONFIRMED') }}</option>
+                            <option value="CARGO_RECEIVED">{{ __('maritime.milestones.CARGO_RECEIVED') }}</option>
+                            <option value="LOADING">{{ __('maritime.milestones.LOADING') }}</option>
+                            <option value="VESSEL_DEPARTED">{{ __('maritime.milestones.VESSEL_DEPARTED') }}</option>
+                            <option value="PORT_ARRIVAL">{{ __('maritime.milestones.PORT_ARRIVAL') }}</option>
+                            <option value="UNLOADING">{{ __('maritime.milestones.UNLOADING') }}</option>
+                            <option value="CUSTOMS_INSPECTION">{{ __('maritime.milestones.CUSTOMS_INSPECTION') }}</option>
+                            <option value="CARGO_RELEASED">{{ __('maritime.milestones.CARGO_RELEASED') }}</option>
+                            <option value="DELIVERED">{{ __('maritime.milestones.DELIVERED') }}</option>
+                        </optgroup>
                     </select>
                 </div>
                 <div>

@@ -38,5 +38,6 @@ return [
         'IN_TRANSIT' => 'DALAM PERJALANAN',
         'ARRIVED' => 'TELAH TIBA',
         'DELIVERED' => 'TERKIRIM',
+        'CANCELLED' => 'DIBATALKAN',
     ],
 ];

@@ -14,8 +14,13 @@ class Location extends Model
     /** Kolom yang boleh diisi. */
     protected $fillable = [
         'code',
+        'unlocode',
         'name',
         'location_type',
+        'is_sea_port',
+        'port_category',
+        'berth_count',
+        'max_draft_meters',
         'address',
         'city',
         'state_province',
@@ -23,6 +28,7 @@ class Location extends Model
         'country_code',
         'latitude',
         'longitude',
+        'timezone',
         'is_active',
     ];
 
@@ -33,6 +39,9 @@ class Location extends Model
             'latitude' => 'decimal:7',
             'longitude' => 'decimal:7',
             'is_active' => 'boolean',
+            'is_sea_port' => 'boolean',
+            'berth_count' => 'integer',
+            'max_draft_meters' => 'decimal:2',
         ];
     }
 
@@ -52,5 +61,25 @@ class Location extends Model
     public function trackingEvents(): HasMany
     {
         return $this->hasMany(TrackingEvent::class);
+    }
+
+    public function originVoyages(): HasMany
+    {
+        return $this->hasMany(Voyage::class, 'origin_port_id');
+    }
+
+    public function destinationVoyages(): HasMany
+    {
+        return $this->hasMany(Voyage::class, 'destination_port_id');
+    }
+
+    public function voyageStops(): HasMany
+    {
+        return $this->hasMany(VoyageStop::class, 'port_id');
+    }
+
+    public function maritimeNews(): HasMany
+    {
+        return $this->hasMany(MaritimeNews::class, 'port_id');
     }
 }

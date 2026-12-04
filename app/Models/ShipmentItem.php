@@ -9,9 +9,13 @@ class ShipmentItem extends Model
 {
     protected $fillable = [
         'shipment_id',
+        'container_id',
+        'manifest_id',
         'item_name',
+        'hs_code',
         'description',
         'quantity',
+        'package_type',
         'unit_weight_kg',
         'unit_volume_m3',
     ];
@@ -28,5 +32,15 @@ class ShipmentItem extends Model
     public function shipment(): BelongsTo
     {
         return $this->belongsTo(Shipment::class);
+    }
+
+    public function container(): BelongsTo
+    {
+        return $this->belongsTo(Container::class);
+    }
+
+    public function manifest(): BelongsTo
+    {
+        return $this->belongsTo(Manifest::class);
     }
 }

@@ -1,16 +1,23 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Admin\UserManagementController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\Auth\RegisteredUserController;
+use App\Http\Controllers\ContainerController;
 use App\Http\Controllers\DashboardController;
-use App\Http\Controllers\ShipmentController;
-use App\Http\Controllers\TrackingEventController;
-use App\Http\Controllers\ShipmentExceptionController;
-use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\LanguageController;
+use App\Http\Controllers\ManifestController;
+use App\Http\Controllers\MaritimeNewsController;
+use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\PortController;
+use App\Http\Controllers\ShipmentController;
+use App\Http\Controllers\ShipmentExceptionController;
+use App\Http\Controllers\TrackingEventController;
+use App\Http\Controllers\VesselController;
+use App\Http\Controllers\VoyageController;
 
 /*
 |--------------------------------------------------------------------------
@@ -115,6 +122,75 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::get('/shipments/{shipment}', [ShipmentController::class, 'show'])
         ->middleware('role:admin,operator,customer')
         ->name('shipments.show');
+
+    // Mengubah / membatalkan shipment (khusus admin).
+    Route::get('/shipments/{shipment}/edit', [ShipmentController::class, 'edit'])
+        ->middleware('role:admin')
+        ->name('shipments.edit');
+
+    Route::put('/shipments/{shipment}', [ShipmentController::class, 'update'])
+        ->middleware('role:admin')
+        ->name('shipments.update');
+
+    Route::patch('/shipments/{shipment}/cancel', [ShipmentController::class, 'cancel'])
+        ->middleware('role:admin')
+        ->name('shipments.cancel');
+
+    // Maritime Domain: Vessels, Ports, Voyages, Containers, Manifests, Maritime News.
+    Route::get('/vessels', [VesselController::class, 'index'])->name('vessels.index');
+    Route::get('/vessels/create', [VesselController::class, 'create'])->middleware('role:admin')->name('vessels.create');
+    Route::post('/vessels', [VesselController::class, 'store'])->middleware('role:admin')->name('vessels.store');
+    Route::get('/vessels/{vessel}', [VesselController::class, 'show'])->name('vessels.show');
+    Route::post('/vessels/{vessel}/ais-refresh', [VesselController::class, 'refreshAis'])->middleware('role:admin,operator')->name('vessels.ais-refresh');
+    Route::get('/vessels/{vessel}/edit', [VesselController::class, 'edit'])->middleware('role:admin')->name('vessels.edit');
+    Route::put('/vessels/{vessel}', [VesselController::class, 'update'])->middleware('role:admin')->name('vessels.update');
+    Route::delete('/vessels/{vessel}', [VesselController::class, 'destroy'])->middleware('role:admin')->name('vessels.destroy');
+
+    Route::get('/ports', [PortController::class, 'index'])->name('ports.index');
+    Route::get('/ports/create', [PortController::class, 'create'])->middleware('role:admin')->name('ports.create');
+    Route::post('/ports', [PortController::class, 'store'])->middleware('role:admin')->name('ports.store');
+    Route::get('/ports/{port}', [PortController::class, 'show'])->name('ports.show');
+    Route::get('/ports/{port}/edit', [PortController::class, 'edit'])->middleware('role:admin')->name('ports.edit');
+    Route::put('/ports/{port}', [PortController::class, 'update'])->middleware('role:admin')->name('ports.update');
+    Route::delete('/ports/{port}', [PortController::class, 'destroy'])->middleware('role:admin')->name('ports.destroy');
+
+    Route::get('/voyages', [VoyageController::class, 'index'])->name('voyages.index');
+    Route::get('/voyages/create', [VoyageController::class, 'create'])->middleware('role:admin,operator')->name('voyages.create');
+    Route::post('/voyages', [VoyageController::class, 'store'])->middleware('role:admin,operator')->name('voyages.store');
+    Route::get('/voyages/{voyage}', [VoyageController::class, 'show'])->name('voyages.show');
+    Route::get('/voyages/{voyage}/edit', [VoyageController::class, 'edit'])->middleware('role:admin,operator')->name('voyages.edit');
+    Route::put('/voyages/{voyage}', [VoyageController::class, 'update'])->middleware('role:admin,operator')->name('voyages.update');
+    Route::delete('/voyages/{voyage}', [VoyageController::class, 'destroy'])->middleware('role:admin')->name('voyages.destroy');
+
+    Route::get('/containers', [ContainerController::class, 'index'])->name('containers.index');
+    Route::get('/containers/create', [ContainerController::class, 'create'])->middleware('role:admin,operator')->name('containers.create');
+    Route::post('/containers', [ContainerController::class, 'store'])->middleware('role:admin,operator')->name('containers.store');
+    Route::get('/containers/{container}', [ContainerController::class, 'show'])->name('containers.show');
+    Route::get('/containers/{container}/edit', [ContainerController::class, 'edit'])->middleware('role:admin,operator')->name('containers.edit');
+    Route::put('/containers/{container}', [ContainerController::class, 'update'])->middleware('role:admin,operator')->name('containers.update');
+    Route::delete('/containers/{container}', [ContainerController::class, 'destroy'])->middleware('role:admin')->name('containers.destroy');
+
+    Route::get('/manifests', [ManifestController::class, 'index'])->name('manifests.index');
+    Route::get('/manifests/create', [ManifestController::class, 'create'])->middleware('role:admin,operator')->name('manifests.create');
+    Route::post('/manifests', [ManifestController::class, 'store'])->middleware('role:admin,operator')->name('manifests.store');
+    Route::get('/manifests/{manifest}', [ManifestController::class, 'show'])->name('manifests.show');
+    Route::get('/manifests/{manifest}/edit', [ManifestController::class, 'edit'])->middleware('role:admin,operator')->name('manifests.edit');
+    Route::put('/manifests/{manifest}', [ManifestController::class, 'update'])->middleware('role:admin,operator')->name('manifests.update');
+    Route::delete('/manifests/{manifest}', [ManifestController::class, 'destroy'])->middleware('role:admin')->name('manifests.destroy');
+
+    Route::get('/maritime-news', [MaritimeNewsController::class, 'index'])->name('maritime-news.index');
+    Route::post('/maritime-news/sync', [MaritimeNewsController::class, 'sync'])->middleware('role:admin,operator')->name('maritime-news.sync');
+
+    // Admin User Management.
+    Route::prefix('admin')->name('admin.')->middleware('role:admin')->group(function () {
+        Route::get('/users', [UserManagementController::class, 'index'])->name('users.index');
+        Route::get('/users/create', [UserManagementController::class, 'create'])->name('users.create');
+        Route::post('/users', [UserManagementController::class, 'store'])->name('users.store');
+        Route::get('/users/{user}/edit', [UserManagementController::class, 'edit'])->name('users.edit');
+        Route::put('/users/{user}', [UserManagementController::class, 'update'])->name('users.update');
+        Route::patch('/users/{user}/toggle-active', [UserManagementController::class, 'toggleActive'])->name('users.toggle-active');
+        Route::delete('/users/{user}', [UserManagementController::class, 'destroy'])->name('users.destroy');
+    });
 
     // Exception Management.
 

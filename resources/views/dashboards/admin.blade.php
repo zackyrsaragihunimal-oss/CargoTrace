@@ -1521,6 +1521,29 @@
         </article>
     </section>
 
+    <section class="ct-m-kpi-grid" aria-label="{{ __('maritime.menu.master_group') }}" style="margin-top:16px;">
+        <a href="{{ route('vessels.index') }}" class="ct-m-kpi" style="text-decoration:none;">
+            <span class="ct-m-kpi-label">{{ __('maritime.menu.vessels') }}</span>
+            <strong class="ct-m-kpi-value">{{ number_format($totalVessels ?? 0) }}</strong>
+            <span class="ct-m-kpi-meta">{{ __('maritime.vessels.title') }}</span>
+        </a>
+        <a href="{{ route('voyages.index') }}" class="ct-m-kpi" style="text-decoration:none;">
+            <span class="ct-m-kpi-label">{{ __('maritime.menu.voyages') }}</span>
+            <strong class="ct-m-kpi-value">{{ number_format($activeVoyages ?? 0) }}</strong>
+            <span class="ct-m-kpi-meta">{{ __('maritime.voyages.title') }}</span>
+        </a>
+        <a href="{{ route('ports.index') }}" class="ct-m-kpi" style="text-decoration:none;">
+            <span class="ct-m-kpi-label">{{ __('maritime.menu.ports') }}</span>
+            <strong class="ct-m-kpi-value">{{ number_format($totalPorts ?? 0) }}</strong>
+            <span class="ct-m-kpi-meta">{{ __('maritime.ports.title') }}</span>
+        </a>
+        <a href="{{ route('containers.index') }}" class="ct-m-kpi" style="text-decoration:none;">
+            <span class="ct-m-kpi-label">{{ __('maritime.menu.containers') }}</span>
+            <strong class="ct-m-kpi-value">{{ number_format($totalContainers ?? 0) }}</strong>
+            <span class="ct-m-kpi-meta">{{ __('maritime.containers.title') }}</span>
+        </a>
+    </section>
+
     <section class="ct-live-analytics" aria-label="{{ __('admin.operational_analytics') }}">
         <div class="ct-admin-section-heading">
             <h2>{{ __('admin.operational_performance') }}</h2>
@@ -1641,14 +1664,38 @@
             <h2 id="shipment-status-heading">{{ __('admin.shipment_status_overview') }}</h2>
             <span class="ct-admin-section-caption">{{ __('admin.current_distribution') }}</span>
         </div>
+        @php
+            $chartLabels = ['CREATED', 'BOOKED', 'PICKED_UP', 'IN_TRANSIT', 'ARRIVED', 'DELIVERED'];
+            $chartConfig = [
+                'type' => 'doughnut',
+                'data' => [
+                    'labels' => array_map(fn ($s) => __('admin.statuses.' . strtolower($s)), $chartLabels),
+                    'datasets' => [[
+                        'data' => array_map(fn ($s) => (int) ($shipmentStatusCounts[$s] ?? 0), $chartLabels),
+                        'backgroundColor' => ['#94a3b8', '#3b82f6', '#f59e0b', '#142B45', '#10b981', '#287A57'],
+                        'borderWidth' => 0,
+                    ]],
+                ],
+                'options' => [
+                    'responsive' => true,
+                    'maintainAspectRatio' => false,
+                    'plugins' => ['legend' => ['position' => 'bottom']],
+                ],
+            ];
+        @endphp
         <div class="ct-admin-panel">
-            <div class="ct-admin-status-grid">
-                @foreach (['CREATED', 'BOOKED', 'PICKED_UP', 'IN_TRANSIT', 'ARRIVED', 'DELIVERED'] as $status)
-                    <div class="ct-admin-status-item">
-                        <strong>{{ number_format((int) ($shipmentStatusCounts[$status] ?? 0)) }}</strong>
-                        <span>{{ __( 'admin.statuses.' . strtolower($status) ) }}</span>
-                    </div>
-                @endforeach
+            <div class="ct-m-grid-2" style="align-items:center;">
+                <div class="ct-admin-status-grid">
+                    @foreach ($chartLabels as $status)
+                        <div class="ct-admin-status-item">
+                            <strong>{{ number_format((int) ($shipmentStatusCounts[$status] ?? 0)) }}</strong>
+                            <span>{{ __('admin.statuses.' . strtolower($status)) }}</span>
+                        </div>
+                    @endforeach
+                </div>
+                <div class="ct-chart-box">
+                    <canvas data-maritime-chart data-chart-config='@json($chartConfig)'></canvas>
+                </div>
             </div>
         </div>
     </section>
@@ -1767,6 +1814,27 @@
                     <span>
                         <strong>{{ __('admin.view_notifications') }}</strong>
                         <small>{{ __('admin.open_notification_center') }}</small>
+                    </span>
+                    <span class="ct-admin-management-arrow" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="ct-admin-management-link" href="{{ route('admin.users.index') }}">
+                    <span>
+                        <strong>{{ __('maritime.menu.users') }}</strong>
+                        <small>{{ __('maritime.users.subtitle') }}</small>
+                    </span>
+                    <span class="ct-admin-management-arrow" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="ct-admin-management-link" href="{{ route('voyages.index') }}">
+                    <span>
+                        <strong>{{ __('maritime.menu.voyages') }}</strong>
+                        <small>{{ __('maritime.voyages.subtitle') }}</small>
+                    </span>
+                    <span class="ct-admin-management-arrow" aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="ct-admin-management-link" href="{{ route('maritime-news.index') }}">
+                    <span>
+                        <strong>{{ __('maritime.menu.news') }}</strong>
+                        <small>{{ __('maritime.news.subtitle') }}</small>
                     </span>
                     <span class="ct-admin-management-arrow" aria-hidden="true">&rarr;</span>
                 </a>

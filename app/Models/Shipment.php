@@ -14,11 +14,18 @@ class Shipment extends Model
 
     protected $fillable = [
         'shipment_number',
+        'booking_reference',
+        'bill_of_lading_number',
         'customer_id',
         'carrier_id',
+        'voyage_id',
+        'vessel_id',
         'origin_location_id',
         'destination_location_id',
         'cargo_type',
+        'incoterms',
+        'shipping_mode',
+        'container_count',
         'total_weight_kg',
         'total_volume_m3',
         'expected_departure_at',
@@ -27,6 +34,7 @@ class Shipment extends Model
         'actual_departure_at',
         'actual_arrival_at',
         'current_status',
+        'maritime_notes',
         'created_by',
         'updated_by',
         'operator_id', // nullable, added for operator assignment
@@ -38,6 +46,7 @@ class Shipment extends Model
     protected function casts(): array
     {
         return [
+            'container_count' => 'integer',
             'total_weight_kg' => 'decimal:3',
             'total_volume_m3' => 'decimal:3',
             'expected_departure_at' => 'datetime',
@@ -97,6 +106,26 @@ class Shipment extends Model
     public function exceptions(): HasMany
     {
         return $this->hasMany(ShipmentException::class);
+    }
+
+    public function voyage(): BelongsTo
+    {
+        return $this->belongsTo(Voyage::class);
+    }
+
+    public function vessel(): BelongsTo
+    {
+        return $this->belongsTo(Vessel::class);
+    }
+
+    public function containers(): HasMany
+    {
+        return $this->hasMany(Container::class);
+    }
+
+    public function manifests(): HasMany
+    {
+        return $this->hasMany(Manifest::class);
     }
 
     /**

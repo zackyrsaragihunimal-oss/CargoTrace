@@ -616,11 +616,77 @@
             </div>
         </section>
 
+        <!-- Rincian Pelayaran & Kontainer (Opsional) -->
+        <section class="ct-create-card">
+            <div class="ct-create-section-heading">
+                <div class="ct-create-section-number">05</div>
+                <div>
+                    <h2>{{ __('maritime.shipment_fields.maritime_section') }}</h2>
+                    <p>{{ __('maritime.shipment_fields.maritime_hint') }}</p>
+                </div>
+            </div>
+
+            <div class="ct-create-grid">
+                <div class="ct-create-field">
+                    <label for="vessel_id">{{ __('maritime.shipment_fields.vessel') }}</label>
+                    <select id="vessel_id" name="vessel_id" class="ct-create-control">
+                        <option value="">-- {{ __('maritime.common.all') }} --</option>
+                        @foreach (($vessels ?? collect()) as $vessel)
+                            <option value="{{ $vessel->id }}" @selected((string) old('vessel_id') === (string) $vessel->id)>
+                                {{ $vessel->name }} ({{ $vessel->imo_number }})
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div class="ct-create-field">
+                    <label for="voyage_id">{{ __('maritime.shipment_fields.voyage') }}</label>
+                    <select id="voyage_id" name="voyage_id" class="ct-create-control">
+                        <option value="">-- {{ __('maritime.common.all') }} --</option>
+                        @foreach (($voyages ?? collect()) as $voyage)
+                            <option value="{{ $voyage->id }}" @selected((string) old('voyage_id') === (string) $voyage->id)>
+                                {{ $voyage->voyage_number }} ({{ $voyage->originPort?->city ?? '-' }} &rarr; {{ $voyage->destinationPort?->city ?? '-' }})
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div class="ct-create-field">
+                    <label for="bill_of_lading_number">{{ __('maritime.shipment_fields.bill_of_lading') }}</label>
+                    <input id="bill_of_lading_number" name="bill_of_lading_number" type="text" class="ct-create-control" value="{{ old('bill_of_lading_number') }}" placeholder="BL-CT-2026-001">
+                </div>
+
+                <div class="ct-create-field">
+                    <label for="booking_reference">{{ __('maritime.shipment_fields.booking_reference') }}</label>
+                    <input id="booking_reference" name="booking_reference" type="text" class="ct-create-control" value="{{ old('booking_reference') }}" placeholder="BK-MAR-2026-001">
+                </div>
+
+                <div class="ct-create-field">
+                    <label for="shipping_mode">{{ __('maritime.shipment_fields.shipping_mode') }}</label>
+                    <select id="shipping_mode" name="shipping_mode" class="ct-create-control">
+                        @foreach (['FCL', 'LCL', 'BULK', 'RORO'] as $mode)
+                            <option value="{{ $mode }}" @selected(old('shipping_mode', 'FCL') === $mode)>{{ $mode }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div class="ct-create-field">
+                    <label for="incoterms">{{ __('maritime.shipment_fields.incoterms') }}</label>
+                    <select id="incoterms" name="incoterms" class="ct-create-control">
+                        <option value="">--</option>
+                        @foreach (['FOB', 'CIF', 'CFR', 'EXW', 'DDP', 'DAP'] as $inc)
+                            <option value="{{ $inc }}" @selected(old('incoterms') === $inc)>{{ $inc }}</option>
+                        @endforeach
+                    </select>
+                </div>
+            </div>
+        </section>
+
         <!-- Rincian Barang (Opsional) -->
         <section class="ct-create-card">
             <div class="ct-create-section-heading" style="justify-content:space-between; flex-wrap:wrap;">
                 <div style="display:flex; align-items:center; gap:12px;">
-                    <div class="ct-create-section-number">05</div>
+                    <div class="ct-create-section-number">06</div>
                     <div>
                         <h2>{{ __('shipments.items_section_title') }}</h2>
                         <p>{{ __('shipments.items_section_hint') }}</p>

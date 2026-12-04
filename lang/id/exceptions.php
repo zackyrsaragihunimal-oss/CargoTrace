@@ -60,10 +60,15 @@ return [
     ],
     'codes' => [
         'DEPARTURE_DELAY' => 'Keterlambatan Keberangkatan',
+        'ARRIVAL_DELAY' => 'Keterlambatan Kedatangan',
         'DOCUMENTATION_ISSUE' => 'Masalah Dokumen',
         'PORT_CONGESTION' => 'Kepadatan Pelabuhan',
+        'WEATHER_DELAY' => 'Cuaca Buruk Laut',
         'CUSTOMS_HOLD' => 'Tertahan Bea Cukai',
+        'MISROUTED' => 'Salah Rute Pelayaran',
         'DAMAGED' => 'Barang Rusak',
+        'VESSEL_DELAY' => 'Keterlambatan Jadwal Kapal',
+        'EQUIPMENT_ISSUE' => 'Kendala Kontainer / Reefer',
     ],
     'validation' => [
         'shipment_required' => 'Pengiriman wajib dipilih.',

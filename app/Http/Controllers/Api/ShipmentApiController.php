@@ -26,8 +26,10 @@ class ShipmentApiController extends Controller
             'customer:id,name,email',
             'operator:id,name,email',
             'carrier:id,code,name',
-            'originLocation:id,code,name,city,country,latitude,longitude',
-            'destinationLocation:id,code,name,city,country,latitude,longitude',
+            'vessel:id,imo_number,name',
+            'voyage:id,voyage_number,status',
+            'originLocation:id,code,unlocode,name,city,country,latitude,longitude',
+            'destinationLocation:id,code,unlocode,name,city,country,latitude,longitude',
         ])->visibleTo($user);
 
         if ($request->filled('search')) {
@@ -67,10 +69,17 @@ class ShipmentApiController extends Controller
         $validated = $request->validate([
             'customer_id' => ['required', Rule::exists('users', 'id')->where('role', 'customer')->where('is_active', true)],
             'carrier_id' => ['required', Rule::exists('carriers', 'id')->where('is_active', true)],
+            'vessel_id' => ['nullable', Rule::exists('vessels', 'id')->where('is_active', true)],
+            'voyage_id' => ['nullable', Rule::exists('voyages', 'id')],
             'origin_location_id' => ['required', Rule::exists('locations', 'id')->where('is_active', true)],
             'destination_location_id' => ['required', 'different:origin_location_id', Rule::exists('locations', 'id')->where('is_active', true)],
             'operator_id' => ['nullable', Rule::exists('users', 'id')->where('role', 'operator')->where('is_active', true)],
             'cargo_type' => ['required', 'string', 'max:100'],
+            'incoterms' => ['nullable', Rule::in(['FOB', 'CIF', 'CFR', 'EXW', 'DDP', 'DAP'])],
+            'shipping_mode' => ['nullable', Rule::in(['FCL', 'LCL', 'BULK', 'RORO'])],
+            'bill_of_lading_number' => ['nullable', 'string', 'max:60'],
+            'booking_reference' => ['nullable', 'string', 'max:60', 'unique:shipments,booking_reference'],
+            'maritime_notes' => ['nullable', 'string', 'max:2000'],
             'total_weight_kg' => ['nullable', 'numeric', 'min:0.001'],
             'total_volume_m3' => ['nullable', 'numeric', 'min:0.001'],
             'expected_departure_at' => ['required', 'date'],
@@ -84,11 +93,17 @@ class ShipmentApiController extends Controller
         $shipment = DB::transaction(function () use ($validated, $request, $shipmentNumber, $auditLogService, $notificationService) {
             $shipment = Shipment::create([
                 'shipment_number' => $shipmentNumber,
+                'booking_reference' => $validated['booking_reference'] ?? null,
+                'bill_of_lading_number' => $validated['bill_of_lading_number'] ?? null,
                 'customer_id' => $validated['customer_id'],
                 'carrier_id' => $validated['carrier_id'],
+                'voyage_id' => $validated['voyage_id'] ?? null,
+                'vessel_id' => $validated['vessel_id'] ?? null,
                 'origin_location_id' => $validated['origin_location_id'],
                 'destination_location_id' => $validated['destination_location_id'],
                 'cargo_type' => $validated['cargo_type'],
+                'incoterms' => $validated['incoterms'] ?? null,
+                'shipping_mode' => $validated['shipping_mode'] ?? 'FCL',
                 'total_weight_kg' => $validated['total_weight_kg'] ?? null,
                 'total_volume_m3' => $validated['total_volume_m3'] ?? null,
                 'expected_departure_at' => $validated['expected_departure_at'],
@@ -96,6 +111,7 @@ class ShipmentApiController extends Controller
                 'estimated_arrival_at' => $validated['expected_arrival_at'],
                 'operator_id' => $request->user()->isAdmin() && array_key_exists('operator_id', $validated) ? $validated['operator_id'] : null,
                 'current_status' => 'CREATED',
+                'maritime_notes' => $validated['maritime_notes'] ?? null,
                 'created_by' => $request->user()->id,
                 'updated_by' => $request->user()->id,
             ]);
@@ -149,6 +165,11 @@ class ShipmentApiController extends Controller
             'customer:id,name,email',
             'operator:id,name,email',
             'carrier:id,code,name',
+            'vessel:id,imo_number,mmsi,name,vessel_type',
+            'voyage.originPort',
+            'voyage.destinationPort',
+            'containers',
+            'manifests',
             'originLocation',
             'destinationLocation',
             'items',
@@ -185,8 +206,11 @@ class ShipmentApiController extends Controller
             'expected_arrival_at' => ['sometimes', 'required', 'date'],
         ]);
 
-        if (isset($validated['expected_departure_at'], $validated['expected_arrival_at']) &&
-            strtotime($validated['expected_arrival_at']) <= strtotime($validated['expected_departure_at'])) {
+        $effectiveDeparture = $validated['expected_departure_at'] ?? $shipment->expected_departure_at?->toDateTimeString();
+        $effectiveArrival = $validated['expected_arrival_at'] ?? $shipment->expected_arrival_at?->toDateTimeString();
+
+        if ($effectiveDeparture !== null && $effectiveArrival !== null &&
+            strtotime((string) $effectiveArrival) <= strtotime((string) $effectiveDeparture)) {
             return response()->json([
                 'message' => __('shipments.validation.arrival_after'),
                 'errors' => ['expected_arrival_at' => [__('shipments.validation.arrival_after')]],

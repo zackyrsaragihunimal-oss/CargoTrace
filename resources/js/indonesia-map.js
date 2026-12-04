@@ -11,17 +11,6 @@ function hasCoordinates(point) {
         && Number.isFinite(Number(point.lng));
 }
 
-function isWithinNationalBounds(point) {
-    if (!hasCoordinates(point)) {
-        return false;
-    }
-
-    const lat = Number(point.lat);
-    const lng = Number(point.lng);
-
-    return lat >= -11.5 && lat <= 6.5 && lng >= 94.5 && lng <= 141.5;
-}
-
 function escapeHtml(value) {
     return String(value ?? '')
         .replaceAll('&', '&amp;')
@@ -45,9 +34,9 @@ document.querySelectorAll('[data-indonesia-map]').forEach((container) => {
     }
 
     const labels = {
-        origin: container.dataset.labelOrigin || 'Origin',
-        destination: container.dataset.labelDestination || 'Destination',
-        latest: container.dataset.labelLatest || 'Latest Event',
+        origin: container.dataset.labelOrigin || 'Origin Port',
+        destination: container.dataset.labelDestination || 'Destination Port',
+        latest: container.dataset.labelLatest || 'Latest Checkpoint',
         progress: container.dataset.labelProgress || 'Progress',
         noEvents: container.dataset.labelNoEvents || '',
     };
@@ -55,9 +44,7 @@ document.querySelectorAll('[data-indonesia-map]').forEach((container) => {
     const map = L.map(container, {
         scrollWheelZoom: false,
         worldCopyJump: true,
-        minZoom: 3,
-        maxBounds: [[-12, 94], [7, 142]],
-        maxBoundsViscosity: 0.85,
+        minZoom: 2,
     }).setView([-2.5, 118], 4);
 
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -71,23 +58,55 @@ document.querySelectorAll('[data-indonesia-map]').forEach((container) => {
         const origin = shipment.origin;
         const destination = shipment.destination;
 
-        // Rute nasional hanya digambar jika koordinat asal dan tujuan valid.
         if (!hasCoordinates(origin) || !hasCoordinates(destination)) {
             return;
         }
 
         const originLatLng = [Number(origin.lat), Number(origin.lng)];
         const destLatLng = [Number(destination.lat), Number(destination.lng)];
-
         bounds.push(originLatLng, destLatLng);
 
-        const routePoints = [originLatLng];
+        // Planned maritime corridor (dashed Navy line including transit port calls).
+        const plannedPoints = [originLatLng];
+        if (Array.isArray(shipment.transit_stops)) {
+            shipment.transit_stops.forEach((stop) => {
+                if (hasCoordinates(stop)) {
+                    const stopLatLng = [Number(stop.lat), Number(stop.lng)];
+                    plannedPoints.push(stopLatLng);
+                    bounds.push(stopLatLng);
 
+                    L.circleMarker(stopLatLng, {
+                        radius: 5,
+                        color: '#142B45',
+                        weight: 2,
+                        fillColor: '#e2e8f0',
+                        fillOpacity: 0.95,
+                    })
+                        .addTo(map)
+                        .bindPopup(
+                            `<strong>Transit Port: ${escapeHtml(stop.city)}</strong><br>` +
+                            `${escapeHtml(stop.name)}<br>` +
+                            `<small>Status: ${escapeHtml(stop.status || 'PLANNED')}</small>`
+                        );
+                }
+            });
+        }
+        plannedPoints.push(destLatLng);
+
+        L.polyline(plannedPoints, {
+            color: '#142B45',
+            weight: 2.5,
+            opacity: 0.55,
+            dashArray: '7 6',
+        }).addTo(map);
+
+        // Completed tracking checkpoints (solid Emerald route + amber pins).
+        const completedPoints = [originLatLng];
         if (Array.isArray(shipment.events)) {
             shipment.events.forEach((ev) => {
                 if (hasCoordinates(ev)) {
                     const pt = [Number(ev.lat), Number(ev.lng)];
-                    routePoints.push(pt);
+                    completedPoints.push(pt);
                     bounds.push(pt);
 
                     L.circleMarker(pt, {
@@ -95,7 +114,7 @@ document.querySelectorAll('[data-indonesia-map]').forEach((container) => {
                         color: '#142B45',
                         weight: 2,
                         fillColor: '#f59e0b',
-                        fillOpacity: 0.9,
+                        fillOpacity: 0.92,
                     })
                         .addTo(map)
                         .bindPopup(
@@ -108,15 +127,35 @@ document.querySelectorAll('[data-indonesia-map]').forEach((container) => {
             });
         }
 
-        routePoints.push(destLatLng);
+        if (completedPoints.length > 1) {
+            L.polyline(completedPoints, {
+                color: '#287A57',
+                weight: 3.5,
+                opacity: 0.9,
+            }).addTo(map);
+        }
 
-        L.polyline(routePoints, {
-            color: '#287A57',
-            weight: 3,
-            opacity: 0.85,
-            // Garis menunjukkan koridor rute asal-tujuan, bukan lintasan GPS.
-            dashArray: '7 6',
-        }).addTo(map);
+        // AIS vessel marker rendered only when real or mock AIS coordinates are explicitly present.
+        if (shipment.ais_position && hasCoordinates(shipment.ais_position)) {
+            const ais = shipment.ais_position;
+            const aisLatLng = [Number(ais.lat), Number(ais.lng)];
+            bounds.push(aisLatLng);
+
+            L.circleMarker(aisLatLng, {
+                radius: 8,
+                color: '#0f172a',
+                weight: 2,
+                fillColor: '#0ea5e9',
+                fillOpacity: 0.95,
+            })
+                .addTo(map)
+                .bindPopup(
+                    `<strong>${escapeHtml(ais.vessel_name)} (IMO ${escapeHtml(ais.imo_number || '-')})</strong><br>` +
+                    `AIS: ${escapeHtml(ais.feed_status)} ${ais.is_mock ? '[DEMO/MOCK]' : ''}<br>` +
+                    `Speed: ${escapeHtml(ais.speed_knots ?? '-')} kn &middot; Course: ${escapeHtml(ais.course_deg ?? '-')}&deg;<br>` +
+                    `<small>${escapeHtml(ais.observed_at || '-')}</small>`
+                );
+        }
 
         L.circleMarker(originLatLng, {
             radius: 7,

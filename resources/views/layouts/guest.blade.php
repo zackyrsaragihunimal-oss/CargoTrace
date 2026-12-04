@@ -154,7 +154,7 @@
         }
 
         .guest-language-switch button.active {
-            background: #1556a8;
+            background: #287A57;
             color: #fff;
         }
 

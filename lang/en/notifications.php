@@ -33,6 +33,10 @@ return [
         'SHIPMENT_STATUS_MESSAGE' => 'Shipment :shipment_number status changed from :previous_status to :current_status.',
         'DEPARTURE_DELAY_TITLE' => 'Shipment delay detected',
         'DEPARTURE_DELAY_MESSAGE' => 'Shipment :shipment_number departure is :delay_minutes minutes behind schedule.',
+        'SHIPMENT_CANCELLED_TITLE' => 'Shipment cancelled',
+        'SHIPMENT_CANCELLED_MESSAGE' => 'Shipment :shipment_number has been cancelled by an administrator.',
+        'OPERATOR_ASSIGNED_TITLE' => 'Shipment operator assignment',
+        'OPERATOR_ASSIGNED_MESSAGE' => 'You have been assigned to supervise maritime shipment :shipment_number.',
     ],
     'javascript' => [
         'unread_count' => ':count unread notification(s)',

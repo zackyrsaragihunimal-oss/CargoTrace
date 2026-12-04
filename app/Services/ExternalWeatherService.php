@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Shipment;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Throwable;
@@ -9,8 +10,7 @@ use Throwable;
 class ExternalWeatherService
 {
     /**
-     * Mengambil ringkasan cuaca informasional untuk koordinat tujuan/lokasi shipment.
-     * Data cuaca bersifat konteks operasional (bukan prediksi keterlambatan).
+     * Fetch operational marine and weather context for coordinates (not a delay predictor).
      *
      * @return array<string, mixed>|null
      */
@@ -36,7 +36,7 @@ class ExternalWeatherService
             return null;
         }
 
-        $cacheKey = sprintf('cargotrace:weather:%.3f:%.3f', $latitude, $longitude);
+        $cacheKey = sprintf('cargotrace:maritime_weather:%.3f:%.3f', $latitude, $longitude);
 
         return Cache::remember($cacheKey, now()->addMinutes(15), function () use (
             $baseUrl,
@@ -45,10 +45,11 @@ class ExternalWeatherService
             $locationLabel
         ) {
             try {
+                $timeout = (int) config('cargotrace.external_api_timeout', 5);
                 $query = [
                     'latitude' => round($latitude, 4),
                     'longitude' => round($longitude, 4),
-                    'current' => 'temperature_2m,wind_speed_10m,weather_code',
+                    'current' => 'temperature_2m,wind_speed_10m,wind_direction_10m,precipitation,weather_code',
                     'timezone' => 'Asia/Jakarta',
                 ];
 
@@ -58,7 +59,7 @@ class ExternalWeatherService
                     $query['apikey'] = $apiKey;
                 }
 
-                $response = Http::timeout((int) config('cargotrace.external_api_timeout', 5))
+                $response = Http::timeout($timeout)
                     ->acceptJson()
                     ->get($baseUrl, $query);
 
@@ -83,14 +84,17 @@ class ExternalWeatherService
                 }
 
                 $weatherCode = isset($current['weather_code']) ? (int) $current['weather_code'] : null;
+                $marine = $this->fetchMarineMetrics($latitude, $longitude, $timeout);
 
                 return [
                     'available' => true,
                     'location' => $locationLabel,
                     'temperature_c' => (float) $current['temperature_2m'],
-                    'wind_speed_kmh' => isset($current['wind_speed_10m'])
-                        ? (float) $current['wind_speed_10m']
-                        : null,
+                    'wind_speed_kmh' => isset($current['wind_speed_10m']) ? (float) $current['wind_speed_10m'] : null,
+                    'wind_direction_deg' => isset($current['wind_direction_10m']) ? (int) $current['wind_direction_10m'] : null,
+                    'precipitation_mm' => isset($current['precipitation']) ? (float) $current['precipitation'] : null,
+                    'wave_height_m' => $marine['wave_height_m'] ?? null,
+                    'wave_period_s' => $marine['wave_period_s'] ?? null,
                     'weather_code' => $weatherCode,
                     'condition_key' => $this->mapWeatherCode($weatherCode),
                     'observed_at' => $current['time'] ?? null,
@@ -101,10 +105,94 @@ class ExternalWeatherService
                     'available' => false,
                     'location' => $locationLabel,
                     'source' => 'Open-Meteo',
-                    'error' => 'request_failed',
+                    'error' => 'connection_failed',
                 ];
             }
         });
+    }
+
+    /**
+     * Collect port weather context for origin, destination, and transit stops of a maritime shipment.
+     *
+     * @return array<string, mixed>
+     */
+    public function getMaritimeWeatherForShipment(Shipment $shipment): array
+    {
+        $shipment->loadMissing(['originLocation', 'destinationLocation', 'voyage.stops.port']);
+
+        $origin = $shipment->originLocation
+            ? $this->getConditionsForCoordinates(
+                $shipment->originLocation->latitude !== null ? (float) $shipment->originLocation->latitude : null,
+                $shipment->originLocation->longitude !== null ? (float) $shipment->originLocation->longitude : null,
+                $shipment->originLocation->name . ' (' . $shipment->originLocation->city . ')'
+            )
+            : null;
+
+        $destination = $shipment->destinationLocation
+            ? $this->getConditionsForCoordinates(
+                $shipment->destinationLocation->latitude !== null ? (float) $shipment->destinationLocation->latitude : null,
+                $shipment->destinationLocation->longitude !== null ? (float) $shipment->destinationLocation->longitude : null,
+                $shipment->destinationLocation->city
+            )
+            : null;
+
+        $transit = [];
+        foreach ($shipment->voyage?->stops ?? [] as $stop) {
+            if ($stop->stop_type !== 'TRANSIT' || ! $stop->port) {
+                continue;
+            }
+
+            $cond = $this->getConditionsForCoordinates(
+                $stop->port->latitude !== null ? (float) $stop->port->latitude : null,
+                $stop->port->longitude !== null ? (float) $stop->port->longitude : null,
+                $stop->port->city
+            );
+
+            if ($cond !== null) {
+                $transit[] = $cond;
+            }
+        }
+
+        return [
+            'origin' => $origin,
+            'destination' => $destination,
+            'transit' => $transit,
+        ];
+    }
+
+    /**
+     * @return array{wave_height_m: float|null, wave_period_s: float|null}
+     */
+    private function fetchMarineMetrics(float $latitude, float $longitude, int $timeout): array
+    {
+        $marineUrl = rtrim((string) config('cargotrace.marine_weather_api_url', ''), '/');
+        if ($marineUrl === '') {
+            return ['wave_height_m' => null, 'wave_period_s' => null];
+        }
+
+        try {
+            $resp = Http::timeout($timeout)->acceptJson()->get($marineUrl, [
+                'latitude' => round($latitude, 4),
+                'longitude' => round($longitude, 4),
+                'current' => 'wave_height,wave_period',
+            ]);
+
+            if (! $resp->successful()) {
+                return ['wave_height_m' => null, 'wave_period_s' => null];
+            }
+
+            $current = $resp->json('current');
+            if (! is_array($current)) {
+                return ['wave_height_m' => null, 'wave_period_s' => null];
+            }
+
+            return [
+                'wave_height_m' => isset($current['wave_height']) ? (float) $current['wave_height'] : null,
+                'wave_period_s' => isset($current['wave_period']) ? (float) $current['wave_period'] : null,
+            ];
+        } catch (Throwable) {
+            return ['wave_height_m' => null, 'wave_period_s' => null];
+        }
     }
 
     private function mapWeatherCode(?int $code): string
@@ -113,7 +201,7 @@ class ExternalWeatherService
             $code === 0 => 'clear',
             in_array($code, [1, 2, 3], true) => 'partly_cloudy',
             in_array($code, [45, 48], true) => 'fog',
-            in_array($code, [51, 53, 55, 61, 63, 65, 80, 81, 82], true) => 'rain',
+            in_array($code, [51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82], true) => 'rain',
             in_array($code, [95, 96, 99], true) => 'thunderstorm',
             default => 'unknown',
         };

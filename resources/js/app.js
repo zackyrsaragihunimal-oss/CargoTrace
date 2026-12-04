@@ -3,6 +3,7 @@ import './admin-dashboard';
 import './notifications';
 import './indonesia-map';
 import './jek-assistant';
+import './maritime-charts';
 
 const sidebarLayout = document.querySelector('.app-layout');
 const sidebarToggle = document.getElementById('sidebarToggle');
@@ -70,7 +71,15 @@ if (sidebarLayout && sidebarToggle && sidebar) {
 
     window.addEventListener('resize', () => {
         if (window.innerWidth > 560) {
-            sidebarLayout.classList.remove('is-sidebar-collapsed');
+            let desktopCollapsed = false;
+
+            try {
+                desktopCollapsed = window.localStorage.getItem(storageKey) === 'true';
+            } catch (error) {
+                desktopCollapsed = false;
+            }
+
+            sidebarLayout.classList.toggle('is-sidebar-collapsed', desktopCollapsed);
             updateSidebarButton();
         }
     });

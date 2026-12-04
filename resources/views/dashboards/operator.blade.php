@@ -254,6 +254,26 @@
 
     <section class="ct-op-stats">
         <article class="ct-op-stat">
+            <span>{{ __('operator.stats.assigned_shipments') }}</span>
+            <strong>{{ number_format($assignedShipmentCount ?? 0) }}</strong>
+        </article>
+
+        <article class="ct-op-stat">
+            <span>{{ __('operator.stats.active_shipments') }}</span>
+            <strong>{{ number_format($activeAssignedCount ?? 0) }}</strong>
+        </article>
+
+        <article class="ct-op-stat">
+            <span>{{ __('operator.stats.delayed_shipments') }}</span>
+            <strong>{{ number_format($delayedAssignedCount ?? 0) }}</strong>
+        </article>
+
+        <article class="ct-op-stat">
+            <span>{{ __('operator.stats.upcoming_arrivals') }}</span>
+            <strong>{{ number_format($upcomingArrivalsCount ?? 0) }}</strong>
+        </article>
+
+        <article class="ct-op-stat">
             <span>{{ __('operator.stats.assigned_exceptions') }}</span>
             <strong>{{ number_format($assignedExceptionCount) }}</strong>
         </article>
@@ -272,6 +292,57 @@
             <span>{{ __('operator.stats.tracking_today') }}</span>
             <strong>{{ number_format($todayTrackingCount) }}</strong>
         </article>
+    </section>
+
+    <section class="ct-op-section" id="assigned-shipments">
+        <h2>{{ __('operator.assigned_shipments_section.title') }}</h2>
+
+        <div class="ct-op-panel">
+            @if (empty($assignedShipments) || $assignedShipments->isEmpty())
+                <div class="ct-op-empty">
+                    {{ __('operator.assigned_shipments_section.empty') }}
+                </div>
+            @else
+                <table class="ct-op-table">
+                    <thead>
+                        <tr>
+                            <th>{{ __('operator.assigned_shipments_section.shipment') }}</th>
+                            <th>{{ __('operator.assigned_shipments_section.customer') }}</th>
+                            <th>{{ __('operator.assigned_shipments_section.route') }}</th>
+                            <th>{{ __('operator.assigned_shipments_section.status') }}</th>
+                            <th>{{ __('operator.assigned_shipments_section.eta') }}</th>
+                            <th>{{ __('operator.assigned_shipments_section.action') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($assignedShipments as $shipment)
+                            <tr>
+                                <td>
+                                    <a href="{{ route('shipments.show', $shipment) }}">
+                                        {{ $shipment->shipment_number }}
+                                    </a>
+                                </td>
+                                <td>{{ $shipment->customer?->name ?? '-' }}</td>
+                                <td>
+                                    {{ $shipment->originLocation?->city ?? '-' }}
+                                    &rarr;
+                                    {{ $shipment->destinationLocation?->city ?? '-' }}
+                                </td>
+                                <td>
+                                    <span class="ct-op-pill">
+                                        {{ \Illuminate\Support\Facades\Lang::has('operator.shipment_statuses.' . strtolower($shipment->current_status)) ? __('operator.shipment_statuses.' . strtolower($shipment->current_status)) : str_replace('_', ' ', $shipment->current_status) }}
+                                    </span>
+                                </td>
+                                <td>{{ optional($shipment->estimated_arrival_at ?? $shipment->expected_arrival_at)->format('d M Y H:i') ?? '-' }}</td>
+                                <td>
+                                    <a href="{{ route('shipments.show', $shipment) }}">{{ __('operator.assigned_shipments_section.view') }}</a>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            @endif
+        </div>
     </section>
 
     <section class="ct-op-section" id="exceptions">

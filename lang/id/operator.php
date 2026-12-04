@@ -18,6 +18,22 @@ return [
         'open_in_progress' => 'TERBUKA / SEDANG DIPROSES',
         'resolved_exceptions' => 'KENDALA SELESAI',
         'tracking_today' => 'PEMBARUAN PELACAKAN HARI INI',
+        'assigned_shipments' => 'PENGIRIMAN DITUGASKAN',
+        'active_shipments' => 'PENGIRIMAN AKTIF',
+        'delayed_shipments' => 'PENGIRIMAN TERLAMBAT',
+        'upcoming_arrivals' => 'KEDATANGAN 48 JAM',
+    ],
+
+    'assigned_shipments_section' => [
+        'title' => 'Pengiriman Maritim yang Ditugaskan kepada Saya',
+        'empty' => 'Belum ada pengiriman yang ditugaskan kepada akun operator Anda.',
+        'shipment' => 'No. Pengiriman',
+        'customer' => 'Pelanggan',
+        'route' => 'Rute Pelabuhan',
+        'status' => 'Status',
+        'eta' => 'ETA Terbaru',
+        'action' => 'Aksi',
+        'view' => 'Lihat Detail',
     ],
 
     'exceptions' => [
