@@ -1,6 +1,9 @@
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 
+const INDONESIA_BOUNDS = [[-11.2, 94.8], [6.2, 141.2]];
+const INDONESIA_PAN_BOUNDS = [[-16.0, 86.0], [12.0, 148.0]];
+
 function hasCoordinates(point) {
     return point
         && point.lat !== null
@@ -9,6 +12,10 @@ function hasCoordinates(point) {
         && point.lng !== undefined
         && Number.isFinite(Number(point.lat))
         && Number.isFinite(Number(point.lng));
+}
+
+function isInIndonesiaCorridor(lat, lng) {
+    return lat >= -12.5 && lat <= 8.5 && lng >= 93.0 && lng <= 143.0;
 }
 
 function escapeHtml(value) {
@@ -33,26 +40,38 @@ document.querySelectorAll('[data-indonesia-map]').forEach((container) => {
         return;
     }
 
+    const isSingle = container.dataset.single === 'true';
+
     const labels = {
         origin: container.dataset.labelOrigin || 'Origin Port',
         destination: container.dataset.labelDestination || 'Destination Port',
         latest: container.dataset.labelLatest || 'Latest Checkpoint',
         progress: container.dataset.labelProgress || 'Progress',
         noEvents: container.dataset.labelNoEvents || '',
+        aisReal: container.dataset.labelAisReal || 'Real AIS',
+        aisMock: container.dataset.labelAisMock || 'Simulated AIS (Mock)',
     };
 
     const map = L.map(container, {
         scrollWheelZoom: false,
-        worldCopyJump: true,
-        minZoom: 2,
-    }).setView([-2.5, 118], 4);
+        worldCopyJump: false,
+        minZoom: isSingle ? 3 : 4,
+        maxZoom: 14,
+        maxBounds: isSingle ? [[-60, -170], [72, 175]] : INDONESIA_PAN_BOUNDS,
+        maxBoundsViscosity: isSingle ? 0.45 : 0.85,
+    });
+
+    // Always open framed squarely on Indonesian archipelago (never global world overview).
+    map.fitBounds(INDONESIA_BOUNDS, { padding: [16, 16] });
 
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 18,
+        noWrap: true,
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
     }).addTo(map);
 
-    const bounds = [];
+    const domesticBounds = [];
+    const singleRouteBounds = [];
 
     shipments.forEach((shipment) => {
         const origin = shipment.origin;
@@ -62,24 +81,41 @@ document.querySelectorAll('[data-indonesia-map]').forEach((container) => {
             return;
         }
 
-        const originLatLng = [Number(origin.lat), Number(origin.lng)];
-        const destLatLng = [Number(destination.lat), Number(destination.lng)];
-        bounds.push(originLatLng, destLatLng);
+        const originLat = Number(origin.lat);
+        const originLng = Number(origin.lng);
+        const destLat = Number(destination.lat);
+        const destLng = Number(destination.lng);
 
-        // Planned maritime corridor (dashed Navy line including transit port calls).
+        const originLatLng = [originLat, originLng];
+        const destLatLng = [destLat, destLng];
+
+        singleRouteBounds.push(originLatLng, destLatLng);
+        if (isInIndonesiaCorridor(originLat, originLng)) {
+            domesticBounds.push(originLatLng);
+        }
+        if (isInIndonesiaCorridor(destLat, destLng)) {
+            domesticBounds.push(destLatLng);
+        }
+
+        // Planned sea lane (dashed Navy polyline through transit port calls).
         const plannedPoints = [originLatLng];
         if (Array.isArray(shipment.transit_stops)) {
             shipment.transit_stops.forEach((stop) => {
                 if (hasCoordinates(stop)) {
-                    const stopLatLng = [Number(stop.lat), Number(stop.lng)];
+                    const sLat = Number(stop.lat);
+                    const sLng = Number(stop.lng);
+                    const stopLatLng = [sLat, sLng];
                     plannedPoints.push(stopLatLng);
-                    bounds.push(stopLatLng);
+                    singleRouteBounds.push(stopLatLng);
+                    if (isInIndonesiaCorridor(sLat, sLng)) {
+                        domesticBounds.push(stopLatLng);
+                    }
 
                     L.circleMarker(stopLatLng, {
-                        radius: 5,
+                        radius: 4.5,
                         color: '#142B45',
                         weight: 2,
-                        fillColor: '#e2e8f0',
+                        fillColor: '#E2E8F0',
                         fillOpacity: 0.95,
                     })
                         .addTo(map)
@@ -95,26 +131,31 @@ document.querySelectorAll('[data-indonesia-map]').forEach((container) => {
 
         L.polyline(plannedPoints, {
             color: '#142B45',
-            weight: 2.5,
-            opacity: 0.55,
-            dashArray: '7 6',
+            weight: 2.2,
+            opacity: 0.52,
+            dashArray: '6 5',
         }).addTo(map);
 
-        // Completed tracking checkpoints (solid Emerald route + amber pins).
+        // Verified tracking event history (solid Emerald route + amber checkpoint markers).
         const completedPoints = [originLatLng];
         if (Array.isArray(shipment.events)) {
             shipment.events.forEach((ev) => {
                 if (hasCoordinates(ev)) {
-                    const pt = [Number(ev.lat), Number(ev.lng)];
+                    const eLat = Number(ev.lat);
+                    const eLng = Number(ev.lng);
+                    const pt = [eLat, eLng];
                     completedPoints.push(pt);
-                    bounds.push(pt);
+                    singleRouteBounds.push(pt);
+                    if (isInIndonesiaCorridor(eLat, eLng)) {
+                        domesticBounds.push(pt);
+                    }
 
                     L.circleMarker(pt, {
-                        radius: 6,
+                        radius: 5.5,
                         color: '#142B45',
                         weight: 2,
-                        fillColor: '#f59e0b',
-                        fillOpacity: 0.92,
+                        fillColor: '#F59E0B',
+                        fillOpacity: 0.94,
                     })
                         .addTo(map)
                         .bindPopup(
@@ -130,35 +171,44 @@ document.querySelectorAll('[data-indonesia-map]').forEach((container) => {
         if (completedPoints.length > 1) {
             L.polyline(completedPoints, {
                 color: '#287A57',
-                weight: 3.5,
-                opacity: 0.9,
+                weight: 3.2,
+                opacity: 0.92,
             }).addTo(map);
         }
 
-        // AIS vessel marker rendered only when real or mock AIS coordinates are explicitly present.
+        // Vessel AIS marker explicitly styled by Real AIS vs Mock/Simulated AIS source.
         if (shipment.ais_position && hasCoordinates(shipment.ais_position)) {
             const ais = shipment.ais_position;
-            const aisLatLng = [Number(ais.lat), Number(ais.lng)];
-            bounds.push(aisLatLng);
+            const aLat = Number(ais.lat);
+            const aLng = Number(ais.lng);
+            const aisLatLng = [aLat, aLng];
+            singleRouteBounds.push(aisLatLng);
+            if (isInIndonesiaCorridor(aLat, aLng)) {
+                domesticBounds.push(aisLatLng);
+            }
+
+            const isMock = Boolean(ais.is_mock);
+            const aisLabel = isMock ? labels.aisMock : labels.aisReal;
 
             L.circleMarker(aisLatLng, {
-                radius: 8,
-                color: '#0f172a',
-                weight: 2,
-                fillColor: '#0ea5e9',
+                radius: 7.5,
+                color: isMock ? '#6D28D9' : '#0369A1',
+                weight: 2.5,
+                dashArray: isMock ? '3 3' : null,
+                fillColor: isMock ? '#A855F7' : '#0EA5E9',
                 fillOpacity: 0.95,
             })
                 .addTo(map)
                 .bindPopup(
                     `<strong>${escapeHtml(ais.vessel_name)} (IMO ${escapeHtml(ais.imo_number || '-')})</strong><br>` +
-                    `AIS: ${escapeHtml(ais.feed_status)} ${ais.is_mock ? '[DEMO/MOCK]' : ''}<br>` +
+                    `<strong>${escapeHtml(aisLabel)}</strong> &middot; ${escapeHtml(ais.feed_status)}<br>` +
                     `Speed: ${escapeHtml(ais.speed_knots ?? '-')} kn &middot; Course: ${escapeHtml(ais.course_deg ?? '-')}&deg;<br>` +
                     `<small>${escapeHtml(ais.observed_at || '-')}</small>`
                 );
         }
 
         L.circleMarker(originLatLng, {
-            radius: 7,
+            radius: 6.5,
             color: '#142B45',
             weight: 2,
             fillColor: '#142B45',
@@ -172,7 +222,7 @@ document.querySelectorAll('[data-indonesia-map]').forEach((container) => {
             );
 
         L.circleMarker(destLatLng, {
-            radius: 7,
+            radius: 6.5,
             color: '#1D6245',
             weight: 2,
             fillColor: '#287A57',
@@ -187,11 +237,23 @@ document.querySelectorAll('[data-indonesia-map]').forEach((container) => {
             );
     });
 
-    if (bounds.length > 0) {
-        map.fitBounds(bounds, { padding: [35, 35], maxZoom: 6 });
+    // National overview remains tightly focused on Indonesian archipelago routes rather than world globe.
+    if (isSingle) {
+        const allDomestic = singleRouteBounds.every(([lat, lng]) => isInIndonesiaCorridor(lat, lng));
+        if (allDomestic && singleRouteBounds.length > 0) {
+            map.fitBounds(singleRouteBounds, { padding: [36, 36], maxZoom: 7 });
+        } else if (domesticBounds.length > 0) {
+            map.fitBounds(domesticBounds.length === 1 ? INDONESIA_BOUNDS : domesticBounds, { padding: [32, 32], maxZoom: 6 });
+        } else {
+            map.fitBounds(INDONESIA_BOUNDS, { padding: [16, 16] });
+        }
+    } else if (domesticBounds.length >= 2) {
+        map.fitBounds(domesticBounds, { padding: [32, 32], maxZoom: 7 });
+    } else {
+        map.fitBounds(INDONESIA_BOUNDS, { padding: [16, 16] });
     }
 
     window.setTimeout(() => {
         map.invalidateSize();
-    }, 250);
+    }, 220);
 });

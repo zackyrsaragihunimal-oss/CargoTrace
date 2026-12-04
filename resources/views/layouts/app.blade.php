@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', __('app.dashboard')) | CargoTrace</title>
+    <title>@yield('title', __('app.dashboard')) | {{ __('maritime.brand_subtitle') }}</title>
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
@@ -19,74 +19,116 @@
     data-notification-new-notification="{{ __('notifications.javascript.new_notification') }}"
     data-notification-shipment="{{ __('notifications.shipment') }}"
 >
+@php
+    $currentUser = auth()->user();
+    $unreadNotificationCount = $currentUser->notifications()->whereNull('read_at')->count();
+    $initials = collect(explode(' ', trim((string) $currentUser->name)))
+        ->filter()
+        ->take(2)
+        ->map(fn ($part) => mb_strtoupper(mb_substr($part, 0, 1)))
+        ->implode('');
+@endphp
+
 <div class="app-layout">
-    <aside class="sidebar" id="appSidebar">
-        <div class="brand">CARGO<span>TRACE</span></div>
+    <div class="ct-sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <aside class="sidebar" id="appSidebar" aria-label="{{ __('app.main_menu') }}">
+        <a href="{{ route('dashboard') }}" class="ct-sidebar-brand">
+            <span class="ct-brand-mark"><x-ui.icon name="anchor" /></span>
+            <span class="ct-brand-text">
+                <span class="ct-brand-title">CARGO<span>TRACE</span></span>
+                <span class="ct-brand-sub">{{ __('maritime.brand_subtitle') }}</span>
+            </span>
+        </a>
 
         <div class="menu-label">{{ __('app.main_menu') }}</div>
-
         <nav class="menu" aria-label="{{ __('app.main_menu') }}">
-            <a href="{{ route('dashboard') }}"
-               class="{{ request()->routeIs('dashboard') ? 'active' : '' }}">
-                {{ __('app.dashboard') }}
+            <a href="{{ route('dashboard') }}" class="{{ request()->routeIs('dashboard') ? 'active' : '' }}">
+                <x-ui.icon name="dashboard" />
+                <span class="ct-nav-label">{{ __('app.dashboard') }}</span>
             </a>
 
-            @php
-                $unreadNotificationCount = auth()->user()
-                    ->notifications()
-                    ->whereNull('read_at')
-                    ->count();
-            @endphp
+            <a href="{{ route('shipments.index') }}" class="{{ (request()->routeIs('shipments.*') && !request()->routeIs('shipments.create')) ? 'active' : '' }}">
+                <x-ui.icon name="shipments" />
+                <span class="ct-nav-label">{{ __('app.shipments') }}</span>
+            </a>
 
-            <a href="{{ route('notifications.index') }}"
-               class="{{ request()->routeIs('notifications.*') ? 'active' : '' }}">
-                <span>{{ __('app.notifications') }}</span>
+            @if ($currentUser->isAdmin() || $currentUser->isOperator())
+                <a href="{{ route('shipments.create') }}" class="{{ request()->routeIs('shipments.create') ? 'active' : '' }}">
+                    <x-ui.icon name="plus" />
+                    <span class="ct-nav-label">{{ __('app.create_shipment') }}</span>
+                </a>
+            @endif
+
+            <a href="{{ route('exceptions.index') }}" class="{{ request()->routeIs('exceptions.*') ? 'active' : '' }}">
+                <x-ui.icon name="alert" />
+                <span class="ct-nav-label">{{ __('app.exceptions') }}</span>
+            </a>
+
+            <a href="{{ route('notifications.index') }}" class="{{ request()->routeIs('notifications.*') ? 'active' : '' }}">
+                <x-ui.icon name="bell" />
+                <span class="ct-nav-label">{{ __('app.notifications') }}</span>
                 <span
+                    class="ct-nav-badge"
                     data-notification-count
                     @if ($unreadNotificationCount === 0) hidden @endif
-                    style="display:{{ $unreadNotificationCount > 0 ? 'inline-flex' : 'none' }}; background:#ef4444; color:white; border-radius:20px; padding:3px 8px; font-size:10px; font-weight:700;"
+                    style="display:{{ $unreadNotificationCount > 0 ? 'inline-flex' : 'none' }};"
                 >{{ $unreadNotificationCount > 99 ? '99+' : $unreadNotificationCount }}</span>
             </a>
-
-            @yield('sidebar-menu')
         </nav>
 
-        <div class="menu-label" style="margin-top:14px;">{{ __('maritime.menu.master_group') }}</div>
+        <div class="menu-label">{{ __('maritime.menu.master_group') }}</div>
         <nav class="menu" aria-label="{{ __('maritime.menu.master_group') }}">
             <a href="{{ route('voyages.index') }}" class="{{ request()->routeIs('voyages.*') ? 'active' : '' }}">
-                {{ __('maritime.menu.voyages') }}
+                <x-ui.icon name="voyage" />
+                <span class="ct-nav-label">{{ __('maritime.menu.voyages') }}</span>
             </a>
             <a href="{{ route('vessels.index') }}" class="{{ request()->routeIs('vessels.*') ? 'active' : '' }}">
-                {{ __('maritime.menu.vessels') }}
+                <x-ui.icon name="vessel" />
+                <span class="ct-nav-label">{{ __('maritime.menu.vessels') }}</span>
             </a>
             <a href="{{ route('ports.index') }}" class="{{ request()->routeIs('ports.*') ? 'active' : '' }}">
-                {{ __('maritime.menu.ports') }}
+                <x-ui.icon name="anchor" />
+                <span class="ct-nav-label">{{ __('maritime.menu.ports') }}</span>
             </a>
             <a href="{{ route('containers.index') }}" class="{{ request()->routeIs('containers.*') ? 'active' : '' }}">
-                {{ __('maritime.menu.containers') }}
+                <x-ui.icon name="container" />
+                <span class="ct-nav-label">{{ __('maritime.menu.containers') }}</span>
             </a>
             <a href="{{ route('manifests.index') }}" class="{{ request()->routeIs('manifests.*') ? 'active' : '' }}">
-                {{ __('maritime.menu.manifests') }}
+                <x-ui.icon name="manifest" />
+                <span class="ct-nav-label">{{ __('maritime.menu.manifests') }}</span>
             </a>
             <a href="{{ route('maritime-news.index') }}" class="{{ request()->routeIs('maritime-news.*') ? 'active' : '' }}">
-                {{ __('maritime.menu.news') }}
+                <x-ui.icon name="news" />
+                <span class="ct-nav-label">{{ __('maritime.menu.news') }}</span>
             </a>
         </nav>
 
-        @if (auth()->user()->isAdmin())
-            <div class="menu-label" style="margin-top:14px;">{{ __('maritime.menu.admin_group') }}</div>
+        @if ($currentUser->isAdmin())
+            <div class="menu-label">{{ __('maritime.menu.admin_group') }}</div>
             <nav class="menu" aria-label="{{ __('maritime.menu.admin_group') }}">
                 <a href="{{ route('admin.users.index') }}" class="{{ request()->routeIs('admin.users.*') ? 'active' : '' }}">
-                    {{ __('maritime.menu.users') }}
+                    <x-ui.icon name="users" />
+                    <span class="ct-nav-label">{{ __('maritime.menu.users') }}</span>
                 </a>
             </nav>
         @endif
 
         <div class="sidebar-bottom">
+            <div class="ct-sidebar-user">
+                <div class="ct-sidebar-avatar" aria-hidden="true">{{ $initials ?: 'CT' }}</div>
+                <div class="ct-sidebar-user-meta">
+                    <strong>{{ $currentUser->name }}</strong>
+                    <span>{{ __('app.roles.' . $currentUser->role) }}</span>
+                </div>
+            </div>
+
             <form method="POST" action="{{ route('logout') }}">
                 @csrf
                 <button type="submit" class="btn-logout">
-                    {{ __('app.sign_out') }}
+                    <x-ui.icon name="logout" />
+                    <span>{{ __('app.sign_out') }}</span>
                 </button>
             </form>
         </div>
@@ -94,43 +136,64 @@
 
     <div class="main-area">
         <header class="topbar">
-            <button
-                type="button"
-                class="sidebar-toggle"
-                id="sidebarToggle"
-                aria-label="{{ __('app.toggle_sidebar') }}"
-                aria-controls="appSidebar"
-                aria-expanded="true"
-                title="{{ __('app.toggle_sidebar') }}"
-                data-show-label="{{ __('app.show_sidebar') }}"
-                data-hide-label="{{ __('app.hide_sidebar') }}"
-            >
-                <span aria-hidden="true">&#9776;</span>
-            </button>
+            <div class="ct-topbar-left">
+                <button
+                    type="button"
+                    class="sidebar-toggle"
+                    id="sidebarToggle"
+                    aria-label="{{ __('app.toggle_sidebar') }}"
+                    aria-controls="appSidebar"
+                    aria-expanded="true"
+                    title="{{ __('app.toggle_sidebar') }}"
+                    data-show-label="{{ __('app.show_sidebar') }}"
+                    data-hide-label="{{ __('app.hide_sidebar') }}"
+                >
+                    <x-ui.icon name="menu" />
+                </button>
 
-            <div class="topbar-title">
-                <h2>@yield('header', __('app.dashboard'))</h2>
+                <div class="topbar-title">
+                    <h2>@yield('header', __('app.dashboard'))</h2>
+                </div>
+
+                <form action="{{ route('shipments.index') }}" method="GET" class="ct-topbar-search" role="search">
+                    <input
+                        type="search"
+                        name="search"
+                        value="{{ request('search') }}"
+                        placeholder="{{ __('maritime.ui.topbar_search_placeholder') }}"
+                        aria-label="{{ __('app.search') }}"
+                    >
+                </form>
             </div>
 
-            <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
-                <div class="language-switch" style="display:flex; align-items:center; gap:5px; padding:4px; border:1px solid #dbe5e1; border-radius:9px; background:#fff;">
+            <div class="ct-topbar-right">
+                <a href="{{ route('notifications.index') }}" class="ct-topbar-bell" aria-label="{{ __('app.notifications') }}" title="{{ __('app.notifications') }}">
+                    <x-ui.icon name="bell" :size="16" />
+                    @if ($unreadNotificationCount > 0)
+                        <span class="ct-topbar-bell-dot">{{ $unreadNotificationCount > 99 ? '99+' : $unreadNotificationCount }}</span>
+                    @endif
+                </a>
+
+                <div class="language-switch" role="group" aria-label="{{ __('app.language') }}">
                     @foreach (['id' => 'ID', 'en' => 'EN'] as $locale => $label)
                         <form method="POST" action="{{ route('language.update') }}" style="margin:0;">
                             @csrf
                             <input type="hidden" name="locale" value="{{ $locale }}">
                             <button
                                 type="submit"
+                                class="{{ app()->getLocale() === $locale ? 'is-active' : '' }}"
                                 aria-label="{{ $locale === 'id' ? __('app.indonesian') : __('app.english') }}"
                                 @if (app()->getLocale() === $locale) aria-current="true" @endif
-                                style="min-width:36px; padding:6px 9px; border:0; border-radius:6px; cursor:pointer; font-size:11px; font-weight:800; background:{{ app()->getLocale() === $locale ? '#287A57' : 'transparent' }}; color:{{ app()->getLocale() === $locale ? '#fff' : '#526477' }};"
                             >{{ $label }}</button>
                         </form>
                     @endforeach
                 </div>
 
                 <div class="user-info">
-                    <strong>{{ auth()->user()->name }}</strong>
-                    {{ __('app.roles.' . auth()->user()->role) }}
+                    <div class="ct-user-text">
+                        <strong>{{ $currentUser->name }}</strong>
+                        <span class="ct-role-chip">{{ __('app.roles.' . $currentUser->role) }}</span>
+                    </div>
                 </div>
             </div>
         </header>
@@ -140,18 +203,17 @@
         </main>
 
         <footer class="app-footer">
-            &copy; {{ date('Y') }} {{ __('app.footer') }}
+            <span>&copy; {{ date('Y') }} {{ __('app.footer') }} &middot; {{ __('maritime.ui.footer_accurate') }}</span>
+            <span>{{ __('maritime.ui.footer_efficient') }} &middot; <strong>{{ __('maritime.ui.footer_connected') }}</strong></span>
         </footer>
     </div>
 </div>
-<div
-    data-notification-toast
-    role="status"
-    aria-live="polite"
-    style="display:none; position:fixed; right:24px; bottom:24px; z-index:9999; width:min(360px, calc(100% - 32px)); padding:16px 18px; border:1px solid #dbe5f1; border-left:4px solid #10b981; border-radius:12px; background:#ffffff; color:#172033; box-shadow:0 12px 35px rgba(15,23,42,.16);"
->
-    <strong data-notification-toast-title style="display:block; margin-bottom:6px; font-size:13px;"></strong>
-    <span data-notification-toast-message style="font-size:12px; line-height:1.6; color:#64748b;"></span>
+
+<x-ui.confirm-modal />
+
+<div class="ct-toast" data-notification-toast role="status" aria-live="polite" style="display:none;">
+    <strong data-notification-toast-title style="display:block; margin-bottom:4px; font-size:13px;"></strong>
+    <span data-notification-toast-message style="font-size:12px; line-height:1.5; color:var(--ct-text-muted);"></span>
 </div>
 </body>
 </html>

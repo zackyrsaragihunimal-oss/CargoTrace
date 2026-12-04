@@ -1,12 +1,4 @@
-@if ($errors->any())
-    <div class="ct-alert ct-alert-error">
-        <ul style="margin:0; padding-left:18px;">
-            @foreach ($errors->all() as $error)
-                <li>{{ $error }}</li>
-            @endforeach
-        </ul>
-    </div>
-@endif
+<x-ui.flash-alerts />
 
 <div class="ct-m-form-grid">
     <div class="ct-field">
@@ -42,23 +34,33 @@
     </div>
 
     <div class="ct-field" style="display:flex; align-items:center; padding-top:24px;">
-        <label style="display:inline-flex; gap:8px; align-items:center; margin:0;">
+        <label class="ct-remember">
             <input type="hidden" name="is_active" value="0">
             <input type="checkbox" name="is_active" value="1" @checked(old('is_active', $targetUser->is_active ?? true))>
-            {{ __('maritime.users.is_active') }}
+            <span>{{ __('maritime.users.is_active') }}</span>
         </label>
     </div>
 
     <div class="ct-field">
         <label for="password">{{ __('maritime.users.password') }} {{ isset($targetUser) ? '' : '*' }}</label>
-        <input id="password" name="password" type="password" class="ct-input" {{ isset($targetUser) ? '' : 'required' }}>
+        <div class="ct-password-wrap">
+            <input id="password" name="password" type="password" class="ct-input" {{ isset($targetUser) ? '' : 'required' }}>
+            <button type="button" class="ct-password-toggle" data-password-toggle aria-label="{{ __('maritime.ui.toggle_password') }}" aria-pressed="false">
+                <x-ui.icon name="eye" />
+            </button>
+        </div>
         @if (isset($targetUser))
-            <small style="color:var(--ct-text-muted); font-size:11px;">{{ __('maritime.users.password_leave_blank') }}</small>
+            <span class="ct-field-hint">{{ __('maritime.users.password_leave_blank') }}</span>
         @endif
     </div>
 
     <div class="ct-field">
         <label for="password_confirmation">{{ __('maritime.users.password_confirmation') }} {{ isset($targetUser) ? '' : '*' }}</label>
-        <input id="password_confirmation" name="password_confirmation" type="password" class="ct-input" {{ isset($targetUser) ? '' : 'required' }}>
+        <div class="ct-password-wrap">
+            <input id="password_confirmation" name="password_confirmation" type="password" class="ct-input" {{ isset($targetUser) ? '' : 'required' }}>
+            <button type="button" class="ct-password-toggle" data-password-toggle aria-label="{{ __('maritime.ui.toggle_password') }}" aria-pressed="false">
+                <x-ui.icon name="eye" />
+            </button>
+        </div>
     </div>
 </div>

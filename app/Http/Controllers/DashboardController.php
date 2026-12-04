@@ -130,6 +130,11 @@ class DashboardController extends Controller
                 ->latest('created_at')
                 ->limit(6)
                 ->get(),
+
+            'featuredPorts' => Location::where('is_sea_port', true)
+                ->whereIn('unlocode', ['IDTPP', 'IDSUB', 'IDSRG', 'IDMAK'])
+                ->orderBy('id')
+                ->get(),
         ]);
     }
 
@@ -166,12 +171,30 @@ class DashboardController extends Controller
             ->limit(6)
             ->get();
 
+        $activeVoyages = Voyage::with([
+            'vessel:id,name,imo_number',
+            'originPort:id,name,city,code,unlocode',
+            'destinationPort:id,name,city,code,unlocode',
+        ])
+            ->whereIn('status', ['SCHEDULED', 'BOARDING_CARGO', 'UNDERWAY', 'DELAYED'])
+            ->orderBy('scheduled_departure_at')
+            ->limit(6)
+            ->get();
+
+        $hubPorts = Location::where('is_active', true)
+            ->where('is_sea_port', true)
+            ->orderBy('name')
+            ->limit(12)
+            ->get(['id', 'name', 'code', 'unlocode', 'city']);
+
         $assignedShipmentsQuery = $user->operatorShipments();
 
         $assignedShipments = (clone $assignedShipmentsQuery)
             ->with([
                 'customer:id,name',
                 'carrier:id,name',
+                'vessel:id,name,imo_number',
+                'voyage:id,voyage_number',
                 'originLocation',
                 'destinationLocation',
                 'trackingEvents.location',
@@ -219,6 +242,8 @@ class DashboardController extends Controller
                 ->whereDate('event_at', today())
                 ->count(),
             'recentTrackingEvents' => $recentTrackingEvents,
+            'activeVoyages' => $activeVoyages,
+            'hubPorts' => $hubPorts,
             'mapShipments' => $this->shipmentMapService->buildMany($assignedShipments),
         ]);
     }
@@ -243,6 +268,8 @@ class DashboardController extends Controller
         $recentShipments = (clone $customerShipments)
             ->with([
                 'carrier',
+                'vessel',
+                'voyage',
                 'originLocation',
                 'destinationLocation',
                 'trackingEvents.location',

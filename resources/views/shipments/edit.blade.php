@@ -4,26 +4,19 @@
 @section('header', __('maritime.shipment_fields.edit_title'))
 
 @section('content')
-<div class="ct-m-page">
-    <div class="ct-m-header">
-        <div>
-            <span class="ct-m-eyebrow">{{ $shipment->shipment_number }}</span>
-            <h1 class="ct-m-title">{{ __('maritime.shipment_fields.edit_title') }}</h1>
-        </div>
-        <a href="{{ route('shipments.show', $shipment) }}" class="ct-btn ct-btn-outline">&larr; {{ __('maritime.common.back') }}</a>
-    </div>
+<div class="ct-m-page" style="max-width:1050px;">
+    <x-ui.page-header
+        :eyebrow="$shipment->shipment_number"
+        :title="__('maritime.shipment_fields.edit_title')"
+    >
+        <x-slot:actions>
+            <a href="{{ route('shipments.show', $shipment) }}" class="ct-btn ct-btn-outline">&larr; {{ __('maritime.common.back') }}</a>
+        </x-slot:actions>
+    </x-ui.page-header>
+
+    <x-ui.flash-alerts />
 
     <div class="ct-m-card">
-        @if ($errors->any())
-            <div class="ct-alert ct-alert-error">
-                <ul style="margin:0; padding-left:18px;">
-                    @foreach ($errors->all() as $error)
-                        <li>{{ $error }}</li>
-                    @endforeach
-                </ul>
-            </div>
-        @endif
-
         <form method="POST" action="{{ route('shipments.update', $shipment) }}">
             @csrf
             @method('PUT')

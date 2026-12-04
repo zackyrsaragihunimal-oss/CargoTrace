@@ -5,13 +5,11 @@
 
 @section('content')
 <div class="ct-m-page">
-    <div class="ct-m-header">
-        <div>
-            <span class="ct-m-eyebrow">{{ $vessel->imo_number }}</span>
-            <h1 class="ct-m-title">{{ __('maritime.vessels.edit_title') }}: {{ $vessel->name }}</h1>
-        </div>
-        <a href="{{ route('vessels.show', $vessel) }}" class="ct-btn ct-btn-outline">&larr; {{ __('maritime.common.back') }}</a>
-    </div>
+    <x-ui.page-header :eyebrow="$vessel->imo_number" :title="__('maritime.vessels.edit_title') . ': ' . $vessel->name">
+        <x-slot:actions>
+            <a href="{{ route('vessels.show', $vessel) }}" class="ct-btn ct-btn-outline">&larr; {{ __('maritime.common.back') }}</a>
+        </x-slot:actions>
+    </x-ui.page-header>
 
     <div class="ct-m-card">
         <form method="POST" action="{{ route('vessels.update', $vessel) }}">

@@ -3,33 +3,26 @@
 @section('title', __('auth.reset_password_title'))
 
 @section('content')
-
-<div class="auth-card">
-    <div class="auth-heading">
+<div class="ct-auth-card">
+    <div class="ct-auth-header">
         <h1>{{ __('auth.reset_password_title') }}</h1>
         <p>{{ __('auth.reset_password_description') }}</p>
     </div>
 
-    @if ($errors->any())
-        <div class="alert-error">
-            @foreach ($errors->all() as $error)
-                <div>{{ $error }}</div>
-            @endforeach
-        </div>
-    @endif
+    <x-ui.flash-alerts />
 
-    <form method="POST" action="{{ route('password.store') }}">
+    <form method="POST" action="{{ route('password.store') }}" class="ct-auth-form">
         @csrf
 
         <input type="hidden" name="token" value="{{ $token }}">
 
-        <div class="form-group">
+        <div class="ct-field">
             <label for="email">{{ __('auth.email') }}</label>
             <input
                 type="email"
                 id="email"
                 name="email"
-                class="form-control"
+                class="ct-input"
                 value="{{ old('email', $request->email) }}"
                 placeholder="{{ __('auth.email_placeholder') }}"
                 autocomplete="email"
@@ -37,47 +30,68 @@
                 autofocus
             >
             @error('email')
-                <div class="field-error">{{ $message }}</div>
+                <span class="ct-field-error">{{ $message }}</span>
             @enderror
         </div>
 
-        <div class="form-group">
+        <div class="ct-field">
             <label for="password">{{ __('auth.password') }}</label>
-            <input
-                type="password"
-                id="password"
-                name="password"
-                class="form-control"
-                placeholder="{{ __('auth.password_placeholder') }}"
-                autocomplete="new-password"
-                required
-            >
+            <div class="ct-password-wrap">
+                <input
+                    type="password"
+                    id="password"
+                    name="password"
+                    class="ct-input"
+                    placeholder="{{ __('auth.password_placeholder') }}"
+                    autocomplete="new-password"
+                    required
+                >
+                <button
+                    type="button"
+                    class="ct-password-toggle"
+                    data-password-toggle
+                    aria-label="{{ __('maritime.ui.toggle_password') }}"
+                    aria-pressed="false"
+                >
+                    <x-ui.icon name="eye" />
+                </button>
+            </div>
             @error('password')
-                <div class="field-error">{{ $message }}</div>
+                <span class="ct-field-error">{{ $message }}</span>
             @enderror
         </div>
 
-        <div class="form-group">
+        <div class="ct-field">
             <label for="password_confirmation">{{ __('auth.password_confirmation') }}</label>
-            <input
-                type="password"
-                id="password_confirmation"
-                name="password_confirmation"
-                class="form-control"
-                placeholder="{{ __('auth.password_confirmation_placeholder') }}"
-                autocomplete="new-password"
-                required
-            >
+            <div class="ct-password-wrap">
+                <input
+                    type="password"
+                    id="password_confirmation"
+                    name="password_confirmation"
+                    class="ct-input"
+                    placeholder="{{ __('auth.password_confirmation_placeholder') }}"
+                    autocomplete="new-password"
+                    required
+                >
+                <button
+                    type="button"
+                    class="ct-password-toggle"
+                    data-password-toggle
+                    aria-label="{{ __('maritime.ui.toggle_password') }}"
+                    aria-pressed="false"
+                >
+                    <x-ui.icon name="eye" />
+                </button>
+            </div>
         </div>
 
-        <button type="submit" class="btn-primary">
+        <button type="submit" class="ct-btn ct-btn-primary ct-btn-block">
             {{ __('auth.reset_password_button') }}
         </button>
     </form>
 
-    <div class="auth-footer">
+    <div class="ct-auth-footer">
         <a href="{{ route('login') }}">{{ __('auth.back_to_login') }}</a>
     </div>
 </div>
-
 @endsection

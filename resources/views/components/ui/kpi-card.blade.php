@@ -1,0 +1,42 @@
+@props([
+    'label',
+    'value' => 0,
+    'meta' => null,
+    'icon' => 'shipments',
+    'tone' => 'emerald',
+    'href' => null,
+    'statKey' => null,
+])
+
+@php
+    $iconClass = match ($tone) {
+        'navy' => 'ct-kpi-icon ct-kpi-icon-navy',
+        'amber' => 'ct-kpi-icon ct-kpi-icon-amber',
+        'sky' => 'ct-kpi-icon ct-kpi-icon-sky',
+        default => 'ct-kpi-icon',
+    };
+@endphp
+
+@if ($href)
+    <a href="{{ $href }}" class="ct-m-kpi">
+        <div class="ct-kpi-top">
+            <span class="ct-m-kpi-label">{{ $label }}</span>
+            <span class="{{ $iconClass }}"><x-ui.icon :name="$icon" /></span>
+        </div>
+        <strong class="ct-m-kpi-value" @if ($statKey) data-stat="{{ $statKey }}" @endif>{{ $value }}</strong>
+        @if ($meta)
+            <span class="ct-m-kpi-meta">{{ $meta }}</span>
+        @endif
+    </a>
+@else
+    <article class="ct-m-kpi">
+        <div class="ct-kpi-top">
+            <span class="ct-m-kpi-label">{{ $label }}</span>
+            <span class="{{ $iconClass }}"><x-ui.icon :name="$icon" /></span>
+        </div>
+        <strong class="ct-m-kpi-value" @if ($statKey) data-stat="{{ $statKey }}" @endif>{{ $value }}</strong>
+        @if ($meta)
+            <span class="ct-m-kpi-meta">{{ $meta }}</span>
+        @endif
+    </article>
+@endif

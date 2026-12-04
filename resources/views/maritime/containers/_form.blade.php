@@ -1,12 +1,4 @@
-@if ($errors->any())
-    <div class="ct-alert ct-alert-error">
-        <ul style="margin:0; padding-left:18px;">
-            @foreach ($errors->all() as $error)
-                <li>{{ $error }}</li>
-            @endforeach
-        </ul>
-    </div>
-@endif
+<x-ui.flash-alerts />
 
 <div class="ct-m-form-grid">
     <div class="ct-field">
@@ -85,13 +77,13 @@
     </div>
 
     <div class="ct-field" style="display:flex; gap:18px; align-items:center; padding-top:24px;">
-        <label style="display:inline-flex; gap:7px; align-items:center; margin:0;">
+        <label class="ct-remember">
             <input type="checkbox" name="is_reefer" value="1" @checked(old('is_reefer', $container->is_reefer ?? false))>
-            {{ __('maritime.containers.is_reefer') }}
+            <span>{{ __('maritime.containers.is_reefer') }}</span>
         </label>
-        <label style="display:inline-flex; gap:7px; align-items:center; margin:0;">
+        <label class="ct-remember">
             <input type="checkbox" name="is_hazmat" value="1" @checked(old('is_hazmat', $container->is_hazmat ?? false))>
-            {{ __('maritime.containers.is_hazmat') }}
+            <span>{{ __('maritime.containers.is_hazmat') }}</span>
         </label>
     </div>
 </div>

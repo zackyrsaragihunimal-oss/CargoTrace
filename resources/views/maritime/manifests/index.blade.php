@@ -5,25 +5,28 @@
 
 @section('content')
 <div class="ct-m-page">
-    <div class="ct-m-header">
-        <div>
-            <span class="ct-m-eyebrow">{{ __('maritime.brand_subtitle') }}</span>
-            <h1 class="ct-m-title">{{ __('maritime.manifests.title') }}</h1>
-            <p class="ct-m-subtitle">{{ __('maritime.manifests.subtitle') }}</p>
-        </div>
+    <x-ui.page-header
+        :eyebrow="__('maritime.brand_subtitle')"
+        :title="__('maritime.manifests.title')"
+        :subtitle="__('maritime.manifests.subtitle')"
+    >
         @if (auth()->user()->isAdmin() || auth()->user()->isOperator())
-            <a href="{{ route('manifests.create') }}" class="ct-btn ct-btn-primary">+ {{ __('maritime.manifests.create_title') }}</a>
+            <x-slot:actions>
+                <a href="{{ route('manifests.create') }}" class="ct-btn ct-btn-primary">
+                    <x-ui.icon name="plus" />
+                    <span>{{ __('maritime.manifests.create_title') }}</span>
+                </a>
+            </x-slot:actions>
         @endif
-    </div>
+    </x-ui.page-header>
 
-    @if (session('success'))
-        <div class="ct-alert ct-alert-success">{{ session('success') }}</div>
-    @endif
+    <x-ui.flash-alerts />
 
-    <div class="ct-m-card">
+    <section class="ct-m-card">
         <form method="GET" action="{{ route('manifests.index') }}" class="ct-m-filter-bar">
-            <input type="text" name="search" class="ct-input" style="flex:1; min-width:220px;"
-                   placeholder="{{ __('maritime.manifests.search_placeholder') }}" value="{{ $filters['search'] ?? '' }}">
+            <div style="flex:1; min-width:220px;">
+                <input type="text" name="search" class="ct-input" placeholder="{{ __('maritime.manifests.search_placeholder') }}" value="{{ $filters['search'] ?? '' }}">
+            </div>
 
             <select name="customs_status" class="ct-select">
                 <option value="">{{ __('maritime.common.all') }} {{ __('maritime.manifests.customs_status') }}</option>
@@ -32,53 +35,57 @@
                 @endforeach
             </select>
 
-            <button type="submit" class="ct-btn ct-btn-navy">{{ __('maritime.common.search') }}</button>
+            <button type="submit" class="ct-btn ct-btn-navy ct-btn-sm">{{ __('maritime.common.search') }}</button>
             @if (!empty($filters['search']) || !empty($filters['customs_status']))
-                <a href="{{ route('manifests.index') }}" class="ct-btn ct-btn-outline">{{ __('maritime.common.reset') }}</a>
+                <a href="{{ route('manifests.index') }}" class="ct-btn ct-btn-outline ct-btn-sm">{{ __('maritime.common.reset') }}</a>
             @endif
         </form>
 
-        <div class="ct-m-table-wrap">
-            <table class="ct-m-table">
-                <thead>
-                    <tr>
-                        <th>{{ __('maritime.manifests.manifest_number') }}</th>
-                        <th>{{ __('maritime.manifests.bill_of_lading_number') }}</th>
-                        <th>{{ __('maritime.manifests.shipment') }}</th>
-                        <th>{{ __('maritime.manifests.shipper_name') }} / {{ __('maritime.manifests.consignee_name') }}</th>
-                        <th>{{ __('maritime.manifests.gross_weight_kg') }}</th>
-                        <th>{{ __('maritime.manifests.customs_status') }}</th>
-                        <th>{{ __('maritime.common.actions') }}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @forelse ($manifests as $manifest)
+        @if ($manifests->isEmpty())
+            <x-ui.empty-state :title="__('maritime.common.empty')" />
+        @else
+            <div class="ct-m-table-wrap">
+                <table class="ct-m-table">
+                    <thead>
                         <tr>
-                            <td><a href="{{ route('manifests.show', $manifest) }}">{{ $manifest->manifest_number }}</a></td>
-                            <td>{{ $manifest->bill_of_lading_number ?? '-' }}</td>
-                            <td>
-                                @if ($manifest->shipment)
-                                    <a href="{{ route('shipments.show', $manifest->shipment) }}">{{ $manifest->shipment->shipment_number }}</a>
-                                @else
-                                    -
-                                @endif
-                            </td>
-                            <td>{{ $manifest->shipper_name ?? '-' }} &rarr; {{ $manifest->consignee_name ?? '-' }}</td>
-                            <td>{{ number_format((float) $manifest->gross_weight_kg, 1) }} kg ({{ $manifest->total_packages }} pkg)</td>
-                            <td>
-                                <span class="ct-pill {{ $manifest->customs_status === 'HOLD' ? 'ct-pill-red' : ($manifest->customs_status === 'CLEARED' ? '' : 'ct-pill-amber') }}">
-                                    {{ __('maritime.manifests.statuses.' . $manifest->customs_status) }}
-                                </span>
-                            </td>
-                            <td><a href="{{ route('manifests.show', $manifest) }}" class="ct-btn ct-btn-sm ct-btn-outline">{{ __('maritime.common.view') }}</a></td>
+                            <th>{{ __('maritime.manifests.manifest_number') }}</th>
+                            <th>{{ __('maritime.manifests.bill_of_lading_number') }}</th>
+                            <th>{{ __('maritime.manifests.shipment') }}</th>
+                            <th>{{ __('maritime.manifests.shipper_name') }} / {{ __('maritime.manifests.consignee_name') }}</th>
+                            <th>{{ __('maritime.manifests.gross_weight_kg') }}</th>
+                            <th>{{ __('maritime.manifests.customs_status') }}</th>
+                            <th>{{ __('maritime.common.actions') }}</th>
                         </tr>
-                    @empty
-                        <tr><td colspan="7" class="ct-m-empty">{{ __('maritime.common.empty') }}</td></tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
+                    </thead>
+                    <tbody>
+                        @foreach ($manifests as $manifest)
+                            <tr>
+                                <td><a href="{{ route('manifests.show', $manifest) }}">{{ $manifest->manifest_number }}</a></td>
+                                <td class="ct-tabular">{{ $manifest->bill_of_lading_number ?? '-' }}</td>
+                                <td>
+                                    @if ($manifest->shipment)
+                                        <a href="{{ route('shipments.show', $manifest->shipment) }}">{{ $manifest->shipment->shipment_number }}</a>
+                                    @else
+                                        -
+                                    @endif
+                                </td>
+                                <td>{{ $manifest->shipper_name ?? '-' }} &rarr; {{ $manifest->consignee_name ?? '-' }}</td>
+                                <td class="ct-tabular">{{ number_format((float) $manifest->gross_weight_kg, 1) }} kg ({{ $manifest->total_packages }} pkg)</td>
+                                <td>
+                                    <x-ui.status-badge
+                                        :status="$manifest->customs_status"
+                                        :label="__('maritime.manifests.statuses.' . $manifest->customs_status)"
+                                    />
+                                </td>
+                                <td><a href="{{ route('manifests.show', $manifest) }}" class="ct-btn ct-btn-sm ct-btn-outline">{{ __('maritime.common.view') }}</a></td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        @endif
+
         <div class="ct-pagination">{{ $manifests->links() }}</div>
-    </div>
+    </section>
 </div>
 @endsection

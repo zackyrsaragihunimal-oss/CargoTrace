@@ -5,25 +5,27 @@
 
 @section('content')
 <div class="ct-m-page">
-    <div class="ct-m-header">
-        <div>
-            <span class="ct-m-eyebrow">{{ __('maritime.brand_subtitle') }}</span>
-            <h1 class="ct-m-title">{{ __('maritime.news.title') }}</h1>
-            <p class="ct-m-subtitle">{{ __('maritime.news.subtitle') }}</p>
-        </div>
+    <x-ui.page-header
+        :eyebrow="__('maritime.brand_subtitle')"
+        :title="__('maritime.news.title')"
+        :subtitle="__('maritime.news.subtitle')"
+    >
         @if (auth()->user()->isAdmin() || auth()->user()->isOperator())
-            <form method="POST" action="{{ route('maritime-news.sync') }}">
-                @csrf
-                <button type="submit" class="ct-btn ct-btn-primary">{{ __('maritime.news.sync_button') }}</button>
-            </form>
+            <x-slot:actions>
+                <form method="POST" action="{{ route('maritime-news.sync') }}">
+                    @csrf
+                    <button type="submit" class="ct-btn ct-btn-primary">
+                        <x-ui.icon name="news" />
+                        <span>{{ __('maritime.news.sync_button') }}</span>
+                    </button>
+                </form>
+            </x-slot:actions>
         @endif
-    </div>
+    </x-ui.page-header>
 
-    @if (session('success'))
-        <div class="ct-alert ct-alert-success">{{ session('success') }}</div>
-    @endif
+    <x-ui.flash-alerts />
 
-    <div class="ct-m-card">
+    <section class="ct-m-card">
         <form method="GET" action="{{ route('maritime-news.index') }}" class="ct-m-filter-bar">
             <select name="port_id" class="ct-select">
                 <option value="">{{ __('maritime.news.all_ports') }}</option>
@@ -41,25 +43,25 @@
                 @endforeach
             </select>
 
-            <button type="submit" class="ct-btn ct-btn-navy">{{ __('maritime.common.search') }}</button>
+            <button type="submit" class="ct-btn ct-btn-navy ct-btn-sm">{{ __('maritime.common.search') }}</button>
             @if (!empty($filters['port_id']) || !empty($filters['category']))
-                <a href="{{ route('maritime-news.index') }}" class="ct-btn ct-btn-outline">{{ __('maritime.common.reset') }}</a>
+                <a href="{{ route('maritime-news.index') }}" class="ct-btn ct-btn-outline ct-btn-sm">{{ __('maritime.common.reset') }}</a>
             @endif
         </form>
 
         @if ($newsItems->isEmpty())
-            <div class="ct-m-empty" style="padding:48px 20px;">
-                <img src="{{ asset('images/CargoTrace_JEK_Mascot_Pack/06_Empty_States_System/jek-searching.png') }}" alt="JEK Maritime News" style="width:110px; height:110px; object-fit:contain; margin:0 auto 12px;">
-                <h3 style="margin:0 0 8px; color:var(--ct-navy); font-size:16px;">{{ __('maritime.news.empty_title') }}</h3>
-                <p style="margin:0 auto; max-width:520px;">{{ __('maritime.news.empty_description') }}</p>
-            </div>
+            <x-ui.empty-state
+                :title="__('maritime.news.empty_title')"
+                :description="__('maritime.news.empty_description')"
+                mascot="images/CargoTrace_JEK_Mascot_Pack/06_Empty_States_System/jek-searching.png"
+            />
         @else
             <div class="ct-m-grid-2">
                 @foreach ($newsItems as $item)
-                    <article style="padding:18px; border:1px solid var(--ct-border); border-radius:12px; background:#fff; display:flex; flex-direction:column; gap:10px;">
+                    <article class="ct-info-tile" style="background:#fff; display:flex; flex-direction:column; gap:10px; padding:18px;">
                         <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-                            <span class="ct-pill ct-pill-navy">{{ $item->source_name }}</span>
-                            <span style="font-size:11px; color:var(--ct-text-muted);">{{ $item->published_at?->format('d M Y H:i') ?? $item->fetched_at?->format('d M Y H:i') }}</span>
+                            <x-ui.status-badge tone="navy" :label="$item->source_name" />
+                            <span class="ct-tabular" style="font-size:11px; color:var(--ct-text-muted);">{{ $item->published_at?->format('d M Y H:i') ?? $item->fetched_at?->format('d M Y H:i') }}</span>
                         </div>
                         <h3 style="margin:0; font-size:15px; color:var(--ct-navy); line-height:1.45;">{{ $item->title }}</h3>
                         @if ($item->summary)
@@ -68,7 +70,7 @@
                         <div style="margin-top:auto; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
                             <div>
                                 @if ($item->port)
-                                    <span class="ct-pill">{{ $item->port->city }}</span>
+                                    <x-ui.status-badge tone="emerald" :label="$item->port->city" />
                                 @endif
                             </div>
                             @if (preg_match('#^https?://#i', (string) $item->article_url))
@@ -83,6 +85,6 @@
 
             <div class="ct-pagination">{{ $newsItems->links() }}</div>
         @endif
-    </div>
+    </section>
 </div>
 @endsection

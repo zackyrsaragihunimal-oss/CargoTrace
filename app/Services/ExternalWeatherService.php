@@ -49,7 +49,7 @@ class ExternalWeatherService
                 $query = [
                     'latitude' => round($latitude, 4),
                     'longitude' => round($longitude, 4),
-                    'current' => 'temperature_2m,wind_speed_10m,wind_direction_10m,precipitation,weather_code',
+                    'current' => 'temperature_2m,relative_humidity_2m,wind_speed_10m,wind_direction_10m,precipitation,weather_code',
                     'timezone' => 'Asia/Jakarta',
                 ];
 
@@ -90,6 +90,7 @@ class ExternalWeatherService
                     'available' => true,
                     'location' => $locationLabel,
                     'temperature_c' => (float) $current['temperature_2m'],
+                    'humidity_pct' => isset($current['relative_humidity_2m']) ? (int) $current['relative_humidity_2m'] : null,
                     'wind_speed_kmh' => isset($current['wind_speed_10m']) ? (float) $current['wind_speed_10m'] : null,
                     'wind_direction_deg' => isset($current['wind_direction_10m']) ? (int) $current['wind_direction_10m'] : null,
                     'precipitation_mm' => isset($current['precipitation']) ? (float) $current['precipitation'] : null,

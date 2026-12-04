@@ -5,26 +5,32 @@
 
 @section('content')
 <div class="ct-m-page">
-    <div class="ct-m-header">
-        <div>
-            <span class="ct-m-eyebrow">{{ __('maritime.menu.admin_group') }}</span>
-            <h1 class="ct-m-title">{{ __('maritime.users.title') }}</h1>
-            <p class="ct-m-subtitle">{{ __('maritime.users.subtitle') }}</p>
-        </div>
-        <a href="{{ route('admin.users.create') }}" class="ct-btn ct-btn-primary">+ {{ __('maritime.users.create_user') }}</a>
-    </div>
+    <x-ui.page-header
+        :eyebrow="__('maritime.menu.admin_group')"
+        :title="__('maritime.users.title')"
+        :subtitle="__('maritime.users.subtitle')"
+    >
+        <x-slot:actions>
+            <a href="{{ route('admin.users.create') }}" class="ct-btn ct-btn-primary">
+                <x-ui.icon name="plus" />
+                <span>{{ __('maritime.users.create_user') }}</span>
+            </a>
+        </x-slot:actions>
+    </x-ui.page-header>
 
-    @if (session('success'))
-        <div class="ct-alert ct-alert-success">{{ session('success') }}</div>
-    @endif
-    @if ($errors->any())
-        <div class="ct-alert ct-alert-error">{{ $errors->first() }}</div>
-    @endif
+    <x-ui.flash-alerts />
 
-    <div class="ct-m-card">
+    <section class="ct-m-card">
         <form method="GET" action="{{ route('admin.users.index') }}" class="ct-m-filter-bar">
-            <input type="text" name="search" class="ct-input" style="flex:1; min-width:220px;"
-                   placeholder="{{ __('maritime.users.search_placeholder') }}" value="{{ $filters['search'] ?? '' }}">
+            <div style="flex:1; min-width:220px;">
+                <input
+                    type="text"
+                    name="search"
+                    class="ct-input"
+                    placeholder="{{ __('maritime.users.search_placeholder') }}"
+                    value="{{ $filters['search'] ?? '' }}"
+                >
+            </div>
 
             <select name="role" class="ct-select">
                 <option value="">{{ __('maritime.common.all') }} {{ __('maritime.users.role') }}</option>
@@ -39,62 +45,65 @@
                 <option value="inactive" @selected(($filters['status'] ?? '') === 'inactive')>{{ __('maritime.common.inactive') }}</option>
             </select>
 
-            <button type="submit" class="ct-btn ct-btn-navy">{{ __('maritime.common.search') }}</button>
+            <button type="submit" class="ct-btn ct-btn-navy ct-btn-sm">{{ __('maritime.common.search') }}</button>
             @if (!empty($filters['search']) || !empty($filters['role']) || !empty($filters['status']))
-                <a href="{{ route('admin.users.index') }}" class="ct-btn ct-btn-outline">{{ __('maritime.common.reset') }}</a>
+                <a href="{{ route('admin.users.index') }}" class="ct-btn ct-btn-outline ct-btn-sm">{{ __('maritime.common.reset') }}</a>
             @endif
         </form>
 
-        <div class="ct-m-table-wrap">
-            <table class="ct-m-table">
-                <thead>
-                    <tr>
-                        <th>{{ __('maritime.users.name') }}</th>
-                        <th>{{ __('maritime.users.email') }}</th>
-                        <th>{{ __('maritime.users.role') }}</th>
-                        <th>{{ __('maritime.common.status') }}</th>
-                        <th>{{ __('app.shipments') }}</th>
-                        <th>{{ __('maritime.common.actions') }}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @forelse ($users as $u)
+        @if ($users->isEmpty())
+            <x-ui.empty-state :title="__('maritime.common.empty')" />
+        @else
+            <div class="ct-m-table-wrap">
+                <table class="ct-m-table">
+                    <thead>
                         <tr>
-                            <td>
-                                <strong>{{ $u->name }}</strong>
-                                <div style="font-size:11px; color:var(--ct-text-muted);">{{ $u->phone ?? '-' }} &middot; {{ strtoupper($u->preferred_language ?? 'id') }}</div>
-                            </td>
-                            <td>{{ $u->email }}</td>
-                            <td><span class="ct-pill ct-pill-navy">{{ __('app.roles.' . $u->role) }}</span></td>
-                            <td>
-                                <span class="ct-pill {{ $u->is_active ? '' : 'ct-pill-red' }}">
-                                    {{ $u->is_active ? __('maritime.common.active') : __('maritime.common.inactive') }}
-                                </span>
-                            </td>
-                            <td>{{ $u->role === 'operator' ? $u->operator_shipments_count : $u->shipments_count }}</td>
-                            <td>
-                                <div class="ct-m-actions">
-                                    <a href="{{ route('admin.users.edit', $u) }}" class="ct-btn ct-btn-sm ct-btn-outline">{{ __('maritime.common.edit') }}</a>
-                                    @if ((int) auth()->id() !== (int) $u->id)
-                                        <form method="POST" action="{{ route('admin.users.toggle-active', $u) }}">
-                                            @csrf
-                                            @method('PATCH')
-                                            <button type="submit" class="ct-btn ct-btn-sm {{ $u->is_active ? 'ct-btn-danger' : 'ct-btn-primary' }}">
-                                                {{ $u->is_active ? __('maritime.users.deactivate') : __('maritime.users.activate') }}
-                                            </button>
-                                        </form>
-                                    @endif
-                                </div>
-                            </td>
+                            <th>{{ __('maritime.users.name') }}</th>
+                            <th>{{ __('maritime.users.email') }}</th>
+                            <th>{{ __('maritime.users.role') }}</th>
+                            <th>{{ __('maritime.common.status') }}</th>
+                            <th>{{ __('app.shipments') }}</th>
+                            <th>{{ __('maritime.common.actions') }}</th>
                         </tr>
-                    @empty
-                        <tr><td colspan="6" class="ct-m-empty">{{ __('maritime.common.empty') }}</td></tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
+                    </thead>
+                    <tbody>
+                        @foreach ($users as $u)
+                            <tr>
+                                <td>
+                                    <strong>{{ $u->name }}</strong>
+                                    <span class="ct-subcell">{{ $u->phone ?? '-' }} &middot; {{ strtoupper($u->preferred_language ?? 'id') }}</span>
+                                </td>
+                                <td>{{ $u->email }}</td>
+                                <td><x-ui.status-badge tone="navy" :label="__('app.roles.' . $u->role)" /></td>
+                                <td>
+                                    <x-ui.status-badge
+                                        :status="$u->is_active ? 'ACTIVE' : 'INACTIVE'"
+                                        :label="$u->is_active ? __('maritime.common.active') : __('maritime.common.inactive')"
+                                    />
+                                </td>
+                                <td class="ct-tabular">{{ $u->role === 'operator' ? $u->operator_shipments_count : $u->shipments_count }}</td>
+                                <td>
+                                    <div class="ct-m-actions">
+                                        <a href="{{ route('admin.users.edit', $u) }}" class="ct-btn ct-btn-sm ct-btn-outline">{{ __('maritime.common.edit') }}</a>
+                                        @if ((int) auth()->id() !== (int) $u->id)
+                                            <form method="POST" action="{{ route('admin.users.toggle-active', $u) }}">
+                                                @csrf
+                                                @method('PATCH')
+                                                <button type="submit" class="ct-btn ct-btn-sm {{ $u->is_active ? 'ct-btn-danger' : 'ct-btn-primary' }}">
+                                                    {{ $u->is_active ? __('maritime.users.deactivate') : __('maritime.users.activate') }}
+                                                </button>
+                                            </form>
+                                        @endif
+                                    </div>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        @endif
 
         <div class="ct-pagination">{{ $users->links() }}</div>
-    </div>
+    </section>
 </div>
 @endsection

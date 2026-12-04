@@ -5,13 +5,11 @@
 
 @section('content')
 <div class="ct-m-page">
-    <div class="ct-m-header">
-        <div>
-            <span class="ct-m-eyebrow">{{ $port->unlocode ?? $port->code }}</span>
-            <h1 class="ct-m-title">{{ __('maritime.ports.edit_title') }}: {{ $port->name }}</h1>
-        </div>
-        <a href="{{ route('ports.show', $port) }}" class="ct-btn ct-btn-outline">&larr; {{ __('maritime.common.back') }}</a>
-    </div>
+    <x-ui.page-header :eyebrow="$port->unlocode ?? $port->code" :title="__('maritime.ports.edit_title') . ': ' . $port->name">
+        <x-slot:actions>
+            <a href="{{ route('ports.show', $port) }}" class="ct-btn ct-btn-outline">&larr; {{ __('maritime.common.back') }}</a>
+        </x-slot:actions>
+    </x-ui.page-header>
 
     <div class="ct-m-card">
         <form method="POST" action="{{ route('ports.update', $port) }}">

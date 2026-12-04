@@ -5,13 +5,11 @@
 
 @section('content')
 <div class="ct-m-page">
-    <div class="ct-m-header">
-        <div>
-            <span class="ct-m-eyebrow">{{ __('maritime.menu.voyages') }}</span>
-            <h1 class="ct-m-title">{{ __('maritime.voyages.create_title') }}</h1>
-        </div>
-        <a href="{{ route('voyages.index') }}" class="ct-btn ct-btn-outline">&larr; {{ __('maritime.common.back') }}</a>
-    </div>
+    <x-ui.page-header :eyebrow="__('maritime.menu.voyages')" :title="__('maritime.voyages.create_title')">
+        <x-slot:actions>
+            <a href="{{ route('voyages.index') }}" class="ct-btn ct-btn-outline">&larr; {{ __('maritime.common.back') }}</a>
+        </x-slot:actions>
+    </x-ui.page-header>
 
     <div class="ct-m-card">
         <form method="POST" action="{{ route('voyages.store') }}">

@@ -76,6 +76,8 @@
                 <a href="{{ route('shipments.create') }}">{{ __('jek.quick_links.create_shipment') }}</a>
             @endif
             <a href="{{ route('shipments.index') }}">{{ __('jek.quick_links.view_shipments') }}</a>
+            <a href="{{ route('voyages.index') }}">{{ __('maritime.menu.voyages') }}</a>
+            <a href="{{ route('ports.index') }}">{{ __('maritime.menu.ports') }}</a>
             <a href="{{ route('exceptions.index') }}">{{ __('jek.quick_links.view_exceptions') }}</a>
             <a href="{{ route('notifications.index') }}">{{ __('jek.quick_links.view_notifications') }}</a>
         </div>

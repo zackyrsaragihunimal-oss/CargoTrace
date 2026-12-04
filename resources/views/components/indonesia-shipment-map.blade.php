@@ -2,7 +2,7 @@
     'shipments' => [],
     'title' => null,
     'subtitle' => null,
-    'height' => '380px',
+    'height' => '360px',
     'single' => false,
 ])
 
@@ -12,17 +12,16 @@
             <h3>{{ $title ?? __('shipments.map.title') }}</h3>
             <p>{{ $subtitle ?? __('shipments.map.subtitle') }}</p>
         </div>
-        <div class="ct-map-badges">
-            <span class="ct-map-badge ct-map-badge-emerald">
-                {{ __('shipments.map.active_routes_count', ['count' => count($shipments)]) }}
-            </span>
-        </div>
+        <span class="ct-map-badge">
+            {{ __('shipments.map.active_routes_count', ['count' => count($shipments)]) }}
+        </span>
     </div>
 
     @if (empty($shipments))
-        <div class="ct-map-empty">
-            {{ __('shipments.map.empty_map') }}
-        </div>
+        <x-ui.empty-state
+            :title="__('shipments.map.empty_map')"
+            mascot="images/CargoTrace_JEK_Mascot_Pack/03_Tracking_Map/jek-map-pointing.png"
+        />
     @else
         <div
             class="ct-map-canvas"
@@ -35,16 +34,20 @@
             data-label-latest="{{ __('shipments.map.latest_event') }}"
             data-label-progress="{{ __('shipments.map.progress') }}"
             data-label-no-events="{{ __('shipments.map.no_events_yet') }}"
+            data-label-ais-real="{{ __('maritime.ui.ais_real_marker') }}"
+            data-label-ais-mock="{{ __('maritime.ui.ais_mock_marker') }}"
         ></div>
 
         <div class="ct-map-legend">
             <span><i class="ct-dot ct-dot-origin"></i> {{ __('shipments.map.origin') }}</span>
             <span><i class="ct-dot ct-dot-event"></i> {{ __('shipments.map.latest_event') }}</span>
             <span><i class="ct-dot ct-dot-destination"></i> {{ __('shipments.map.destination') }}</span>
+            <span><i class="ct-dot ct-dot-ais"></i> {{ __('maritime.ui.ais_real_marker') }}</span>
+            <span><i class="ct-dot ct-dot-ais-mock"></i> {{ __('maritime.ui.ais_mock_marker') }}</span>
         </div>
     @endif
 
     <div class="ct-map-disclaimer">
-        <span>{{ __('shipments.map.disclaimer') }}</span>
+        {{ __('shipments.map.disclaimer') }}
     </div>
 </div>

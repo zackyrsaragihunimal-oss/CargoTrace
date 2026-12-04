@@ -1,12 +1,4 @@
-@if ($errors->any())
-    <div class="ct-alert ct-alert-error">
-        <ul style="margin:0; padding-left:18px;">
-            @foreach ($errors->all() as $error)
-                <li>{{ $error }}</li>
-            @endforeach
-        </ul>
-    </div>
-@endif
+<x-ui.flash-alerts />
 
 <div class="ct-m-form-grid">
     <div class="ct-field">
