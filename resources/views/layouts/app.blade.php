@@ -131,6 +131,11 @@
                     <span>{{ __('app.sign_out') }}</span>
                 </button>
             </form>
+
+            <svg class="ct-sidebar-wave" viewBox="0 0 252 32" preserveAspectRatio="none" aria-hidden="true">
+                <path d="M0 18 Q 42 4 84 16 T 168 15 T 252 10 L 252 32 L 0 32 Z" fill="#13A6B8" fill-opacity="0.35" />
+                <path d="M0 24 Q 64 12 126 22 T 252 19 L 252 32 L 0 32 Z" fill="#15966B" fill-opacity="0.38" />
+            </svg>
         </div>
     </aside>
 

@@ -336,6 +336,8 @@ return [
         'vessel_illustration_badge' => 'Vessel Category Illustration',
         'vessel_illustration_hint' => ':type category illustration · Specific hull photograph unavailable.',
         'authentic_ports_gallery' => 'Verified Indonesian Port Infrastructure',
+        'sailing_animation_label' => 'CargoTrace Vessel Sailing Animation',
+        'sailing_animation_note' => 'Illustrative maritime sailing animation (distinct from live AIS telemetry)',
     ],
     'errors' => [
         'back_dashboard' => 'Back to Dashboard',

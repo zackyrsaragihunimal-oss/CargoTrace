@@ -12,7 +12,7 @@
             'labels' => array_map(fn ($s) => __('admin.statuses.' . strtolower($s)), $chartLabels),
             'datasets' => [[
                 'data' => array_map(fn ($s) => (int) ($shipmentStatusCounts[$s] ?? 0), $chartLabels),
-                'backgroundColor' => ['#94A3B8', '#0EA5E9', '#D97706', '#142B45', '#10B981', '#287A57'],
+                'backgroundColor' => ['#142B45', '#3985E8', '#F2B544', '#13A6B8', '#8066D8', '#15966B'],
                 'borderWidth' => 0,
             ]],
         ],
@@ -31,8 +31,8 @@
             'datasets' => [[
                 'label' => __('admin.shipments_unit'),
                 'data' => collect($shipmentTrend)->pluck('total')->map(fn ($v) => (int) $v)->values()->all(),
-                'backgroundColor' => '#287A57',
-                'hoverBackgroundColor' => '#142B45',
+                'backgroundColor' => '#3985E8',
+                'hoverBackgroundColor' => '#13A6B8',
                 'borderRadius' => 6,
                 'maxBarThickness' => 34,
             ]],
@@ -111,7 +111,7 @@
             :value="number_format($activeShipments)"
             :meta="__('admin.not_delivered_cancelled')"
             icon="voyage"
-            tone="emerald"
+            tone="teal"
             stat-key="activeShipments"
         />
         <x-ui.kpi-card
@@ -143,7 +143,7 @@
             :value="number_format($openExceptions)"
             :meta="__('admin.open_and_progress')"
             icon="alert"
-            tone="amber"
+            tone="coral"
             :href="route('exceptions.index')"
             stat-key="openExceptions"
         />
@@ -155,7 +155,7 @@
             :value="number_format($activeUsers)"
             :meta="__('admin.customers') . ': ' . number_format($totalCustomers) . ' · ' . __('admin.operators') . ': ' . number_format($totalOperators)"
             icon="users"
-            tone="navy"
+            tone="violet"
             :href="route('admin.users.index')"
         />
         <x-ui.kpi-card
@@ -171,7 +171,7 @@
             :value="number_format($activeVoyages ?? 0)"
             :meta="__('maritime.voyages.title')"
             icon="voyage"
-            tone="emerald"
+            tone="sky"
             :href="route('voyages.index')"
         />
         <x-ui.kpi-card
@@ -179,7 +179,7 @@
             :value="number_format($totalPorts ?? 0)"
             :meta="__('maritime.ports.title')"
             icon="anchor"
-            tone="sky"
+            tone="teal"
             :href="route('ports.index')"
         />
         <x-ui.kpi-card
@@ -187,7 +187,7 @@
             :value="number_format($totalContainers ?? 0)"
             :meta="__('maritime.containers.title')"
             icon="container"
-            tone="navy"
+            tone="emerald"
             :href="route('containers.index')"
         />
     </section>

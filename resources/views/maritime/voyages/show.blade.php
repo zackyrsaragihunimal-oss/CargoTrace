@@ -64,6 +64,8 @@
         </article>
     </section>
 
+    <x-maritime.sailing-animation context="voyage" />
+
     <section class="ct-m-card">
         <div class="ct-m-card-header"><h3>{{ __('maritime.voyages.stops_title') }}</h3></div>
         @if ($voyage->stops->isEmpty())

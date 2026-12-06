@@ -125,6 +125,10 @@ return [
         'national_overview' => 'Ringkasan Rute Pengiriman Nasional',
         'empty_map' => 'Belum ada pengiriman aktif untuk dipetakan.',
         'active_routes_count' => ':count rute pengiriman ditampilkan',
+        'transit_port' => 'Pelabuhan Transit',
+        'status' => 'Status',
+        'speed' => 'Kecepatan',
+        'course' => 'Arah',
     ],
     'weather' => [
         'title' => 'Informasi Cuaca Pelabuhan',

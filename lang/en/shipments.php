@@ -125,6 +125,10 @@ return [
         'national_overview' => 'National Shipment Routes Overview',
         'empty_map' => 'No shipments available to plot on the map yet.',
         'active_routes_count' => ':count shipment routes displayed',
+        'transit_port' => 'Transit Port',
+        'status' => 'Status',
+        'speed' => 'Speed',
+        'course' => 'Course',
     ],
     'weather' => [
         'title' => 'Port Weather Information',

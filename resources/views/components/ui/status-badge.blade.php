@@ -9,18 +9,21 @@
     $code = strtoupper((string) $status);
     $resolvedTone = $tone ?? match ($code) {
         'DELIVERED', 'CLEARED', 'RESOLVED', 'LIVE', 'ACTIVE', 'COMPLETED' => 'emerald',
-        'IN_TRANSIT', 'UNDERWAY', 'AT_SEA', 'IN_PROGRESS', 'BOARDING_CARGO' => 'sky',
-        'DELAYED', 'OPEN', 'MEDIUM', 'HIGH', 'HOLD', 'SUBMITTED' => 'amber',
-        'CANCELLED', 'CRITICAL', 'INACTIVE', 'STOPPED' => 'red',
-        'BOOKED', 'SCHEDULED', 'PICKED_UP', 'ARRIVED', 'IN_PORT' => 'navy',
+        'AT_SEA', 'BOARDING_CARGO', 'CARGO_RELEASED', 'CUSTOMS_INSPECTION', 'IN_PORT' => 'teal',
+        'IN_TRANSIT', 'UNDERWAY', 'IN_PROGRESS', 'VESSEL_DEPARTED', 'LOADING' => 'sky',
+        'DELAYED', 'OPEN', 'MEDIUM', 'HIGH', 'HOLD', 'SUBMITTED', 'STALE' => 'amber',
+        'CANCELLED', 'CRITICAL', 'INACTIVE', 'STOPPED', 'UNAVAILABLE' => 'red',
+        'BOOKED', 'SCHEDULED', 'PICKED_UP', 'ARRIVED', 'CREATED' => 'navy',
         default => 'slate',
     };
 
     $pillClass = match ($resolvedTone) {
         'navy' => 'ct-pill ct-pill-navy',
+        'teal' => 'ct-pill ct-pill-teal',
         'sky' => 'ct-pill ct-pill-sky',
         'amber' => 'ct-pill ct-pill-amber',
-        'red' => 'ct-pill ct-pill-red',
+        'red', 'coral' => 'ct-pill ct-pill-red',
+        'violet' => 'ct-pill ct-pill-violet',
         'slate' => 'ct-pill ct-pill-slate',
         default => 'ct-pill',
     };

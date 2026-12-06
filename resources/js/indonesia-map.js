@@ -50,6 +50,10 @@ document.querySelectorAll('[data-indonesia-map]').forEach((container) => {
         noEvents: container.dataset.labelNoEvents || '',
         aisReal: container.dataset.labelAisReal || 'Real AIS',
         aisMock: container.dataset.labelAisMock || 'Simulated AIS (Mock)',
+        transit: container.dataset.labelTransit || 'Transit Port',
+        status: container.dataset.labelStatus || 'Status',
+        speed: container.dataset.labelSpeed || 'Speed',
+        course: container.dataset.labelCourse || 'Course',
     };
 
     const map = L.map(container, {
@@ -120,9 +124,9 @@ document.querySelectorAll('[data-indonesia-map]').forEach((container) => {
                     })
                         .addTo(map)
                         .bindPopup(
-                            `<strong>Transit Port: ${escapeHtml(stop.city)}</strong><br>` +
+                            `<strong>${escapeHtml(labels.transit)}: ${escapeHtml(stop.city)}</strong><br>` +
                             `${escapeHtml(stop.name)}<br>` +
-                            `<small>Status: ${escapeHtml(stop.status || 'PLANNED')}</small>`
+                            `<small>${escapeHtml(labels.status)}: ${escapeHtml(stop.status || 'PLANNED')}</small>`
                         );
                 }
             });
@@ -154,7 +158,7 @@ document.querySelectorAll('[data-indonesia-map]').forEach((container) => {
                         radius: 5.5,
                         color: '#142B45',
                         weight: 2,
-                        fillColor: '#F59E0B',
+                        fillColor: '#F2B544',
                         fillOpacity: 0.94,
                     })
                         .addTo(map)
@@ -170,8 +174,8 @@ document.querySelectorAll('[data-indonesia-map]').forEach((container) => {
 
         if (completedPoints.length > 1) {
             L.polyline(completedPoints, {
-                color: '#287A57',
-                weight: 3.2,
+                color: '#15966B',
+                weight: 3.4,
                 opacity: 0.92,
             }).addTo(map);
         }
@@ -192,17 +196,17 @@ document.querySelectorAll('[data-indonesia-map]').forEach((container) => {
 
             L.circleMarker(aisLatLng, {
                 radius: 7.5,
-                color: isMock ? '#6D28D9' : '#0369A1',
+                color: isMock ? '#563CB3' : '#0C7482',
                 weight: 2.5,
                 dashArray: isMock ? '3 3' : null,
-                fillColor: isMock ? '#A855F7' : '#0EA5E9',
+                fillColor: isMock ? '#8066D8' : '#13A6B8',
                 fillOpacity: 0.95,
             })
                 .addTo(map)
                 .bindPopup(
                     `<strong>${escapeHtml(ais.vessel_name)} (IMO ${escapeHtml(ais.imo_number || '-')})</strong><br>` +
                     `<strong>${escapeHtml(aisLabel)}</strong> &middot; ${escapeHtml(ais.feed_status)}<br>` +
-                    `Speed: ${escapeHtml(ais.speed_knots ?? '-')} kn &middot; Course: ${escapeHtml(ais.course_deg ?? '-')}&deg;<br>` +
+                    `${escapeHtml(labels.speed)}: ${escapeHtml(ais.speed_knots ?? '-')} kn &middot; ${escapeHtml(labels.course)}: ${escapeHtml(ais.course_deg ?? '-')}&deg;<br>` +
                     `<small>${escapeHtml(ais.observed_at || '-')}</small>`
                 );
         }
@@ -225,7 +229,7 @@ document.querySelectorAll('[data-indonesia-map]').forEach((container) => {
             radius: 6.5,
             color: '#1D6245',
             weight: 2,
-            fillColor: '#287A57',
+            fillColor: '#15966B',
             fillOpacity: 0.95,
         })
             .addTo(map)

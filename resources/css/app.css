@@ -19,49 +19,62 @@
 
     --ct-navy: #142B45;
     --ct-navy-deep: #0D1E31;
-    --ct-navy-mid: #1C3A5C;
-    --ct-navy-soft: #EEF3F8;
-    --ct-navy-border: #CFDCE8;
+    --ct-navy-mid: #1D3E63;
+    --ct-navy-soft: #ECF2F8;
+    --ct-navy-border: #C9DAEA;
 
-    --ct-primary: #287A57;
+    --ct-primary: #15966B;
     --ct-primary-dark: #1D6245;
-    --ct-primary-soft: #E8F3EC;
-    --ct-primary-border: #C4E0CE;
+    --ct-primary-soft: #E7F7F1;
+    --ct-primary-border: #B3E5D2;
 
-    --ct-sky: #0369A1;
-    --ct-sky-soft: #EFF8FF;
-    --ct-sky-border: #BAE6FD;
+    --ct-teal: #13A6B8;
+    --ct-teal-text: #0C7482;
+    --ct-teal-soft: #E6F8FA;
+    --ct-teal-border: #AAE6EE;
 
-    --ct-amber: #B45309;
-    --ct-amber-soft: #FFFBEB;
-    --ct-amber-border: #FDE68A;
+    --ct-sky: #3985E8;
+    --ct-sky-text: #1E5BB5;
+    --ct-sky-soft: #ECF4FE;
+    --ct-sky-border: #BCD8FA;
 
-    --ct-danger: #B91C1C;
-    --ct-danger-soft: #FEF2F2;
-    --ct-danger-border: #FECACA;
+    --ct-amber: #F2B544;
+    --ct-amber-text: #946006;
+    --ct-amber-soft: #FEF7E6;
+    --ct-amber-border: #F9DE9B;
 
-    --ct-bg: #F4F7F5;
+    --ct-danger: #E56D65;
+    --ct-danger-text: #B3352D;
+    --ct-danger-soft: #FDF0EF;
+    --ct-danger-border: #F6C3BF;
+
+    --ct-violet: #8066D8;
+    --ct-violet-text: #563CB3;
+    --ct-violet-soft: #F2EFFC;
+    --ct-violet-border: #D5CBF7;
+
+    --ct-bg: #F3F7FA;
     --ct-surface: #FFFFFF;
-    --ct-surface-soft: #F8FAF9;
+    --ct-surface-soft: #F8FAFC;
 
     --ct-text: #142B45;
-    --ct-text-muted: #5B6E64;
-    --ct-text-light: #889B91;
+    --ct-text-muted: #52677D;
+    --ct-text-light: #7D91A6;
 
-    --ct-border: #E1E9E4;
-    --ct-border-strong: #C9D7CF;
+    --ct-border: #DCE6EF;
+    --ct-border-strong: #C3D3E2;
 
     --ct-radius-sm: 8px;
     --ct-radius-md: 12px;
     --ct-radius-lg: 16px;
 
-    --ct-shadow-xs: 0 1px 2px rgba(20, 43, 69, 0.04);
-    --ct-shadow-sm: 0 2px 6px rgba(20, 43, 69, 0.05);
-    --ct-shadow-md: 0 10px 26px rgba(20, 43, 69, 0.07);
+    --ct-shadow-xs: 0 1px 3px rgba(20, 43, 69, 0.04);
+    --ct-shadow-sm: 0 3px 10px rgba(20, 43, 69, 0.05);
+    --ct-shadow-md: 0 10px 26px rgba(20, 43, 69, 0.08);
     --ct-shadow-lg: 0 20px 44px rgba(13, 30, 49, 0.16);
 
     --ct-sidebar-width: 252px;
-    --ct-topbar-height: 58px;
+    --ct-topbar-height: 60px;
 }
 
 /* ==========================================================================
@@ -188,9 +201,9 @@ button {
     width: 34px;
     height: 34px;
     border-radius: 9px;
-    background: linear-gradient(135deg, #287A57 0%, #3CA074 100%);
+    background: linear-gradient(135deg, #15966B 0%, #13A6B8 100%);
     color: #ffffff;
-    box-shadow: 0 4px 12px rgba(40, 122, 87, 0.28);
+    box-shadow: 0 4px 12px rgba(21, 150, 107, 0.28);
 }
 
 .ct-brand-mark svg {
@@ -274,8 +287,8 @@ button {
 }
 
 .menu a.active {
-    background: linear-gradient(100deg, #287A57 0%, #1E6346 100%);
-    border-color: rgba(111, 219, 165, 0.28);
+    background: linear-gradient(100deg, #15966B 0%, #1D6245 100%);
+    border-color: rgba(111, 219, 165, 0.34);
     color: #ffffff;
     font-weight: 700;
     box-shadow: 0 4px 12px rgba(10, 82, 52, 0.28);
@@ -300,7 +313,7 @@ button {
     height: 20px;
     padding: 0 6px;
     border-radius: 999px;
-    background: #EF4444;
+    background: var(--ct-danger);
     color: #ffffff;
     font-size: 10px;
     font-weight: 800;
@@ -308,9 +321,19 @@ button {
 }
 
 .sidebar-bottom {
+    position: relative;
     margin-top: auto;
     padding-top: 14px;
     border-top: 1px solid rgba(255, 255, 255, 0.09);
+}
+
+.ct-sidebar-wave {
+    display: block;
+    width: calc(100% + 24px);
+    height: 32px;
+    margin: 10px -12px -14px;
+    pointer-events: none;
+    opacity: 0.42;
 }
 
 .ct-sidebar-user {
@@ -332,7 +355,7 @@ button {
     width: 34px;
     height: 34px;
     border-radius: 9px;
-    background: #287A57;
+    background: linear-gradient(135deg, #15966B 0%, #13A6B8 100%);
     color: #ffffff;
     font-size: 12px;
     font-weight: 800;
@@ -403,7 +426,7 @@ button {
     border-right: 0;
 }
 
-.app-layout.is-sidebar-collapsed .sidebar > * {
+.app-layout.is-sidebar-collapsed .sidebar>* {
     visibility: hidden;
 }
 
@@ -550,7 +573,7 @@ button {
     height: 16px;
     padding: 0 4px;
     border-radius: 999px;
-    background: #DC2626;
+    background: var(--ct-danger);
     color: #fff;
     font-size: 9.5px;
     font-weight: 800;
@@ -1103,12 +1126,12 @@ button {
 .ct-btn-danger {
     background: var(--ct-danger-soft);
     border-color: var(--ct-danger-border);
-    color: var(--ct-danger);
+    color: var(--ct-danger-text);
 }
 
 .ct-btn-danger:hover {
-    background: #FEE2E2;
-    border-color: #FCA5A5;
+    background: #FADCD9;
+    border-color: #EB9993;
 }
 
 .ct-btn.is-loading {
@@ -1124,11 +1147,11 @@ button {
     align-items: center;
     justify-content: space-between;
     gap: 18px;
-    padding: 18px 22px;
-    margin-bottom: 14px;
-    border: 1px solid #1E3B5C;
+    padding: 20px 24px;
+    margin-bottom: 16px;
+    border: 1px solid #1E3E63;
     border-radius: var(--ct-radius-lg);
-    background: linear-gradient(135deg, var(--ct-navy) 0%, #1B3B59 62%, #24684B 100%);
+    background: linear-gradient(125deg, #0D1E31 0%, #142B45 48%, #0E6D77 100%);
     color: #ffffff;
     box-shadow: var(--ct-shadow-md);
 }
@@ -1288,14 +1311,29 @@ a.ct-m-kpi:hover {
     color: var(--ct-navy);
 }
 
+.ct-kpi-icon-teal {
+    background: var(--ct-teal-soft);
+    color: var(--ct-teal-text);
+}
+
 .ct-kpi-icon-amber {
     background: var(--ct-amber-soft);
-    color: var(--ct-amber);
+    color: var(--ct-amber-text);
+}
+
+.ct-kpi-icon-coral {
+    background: var(--ct-danger-soft);
+    color: var(--ct-danger-text);
+}
+
+.ct-kpi-icon-violet {
+    background: var(--ct-violet-soft);
+    color: var(--ct-violet-text);
 }
 
 .ct-kpi-icon-sky {
     background: var(--ct-sky-soft);
-    color: var(--ct-sky);
+    color: var(--ct-sky-text);
 }
 
 .ct-m-kpi-value {
@@ -1344,7 +1382,7 @@ a.ct-m-kpi:hover {
     letter-spacing: -0.01em;
 }
 
-.ct-m-card-header > svg,
+.ct-m-card-header>svg,
 .ct-card-icon {
     width: 18px;
     height: 18px;
@@ -1554,12 +1592,13 @@ a.ct-m-kpi:hover {
 }
 
 .ct-m-table a {
-    color: var(--ct-primary-dark);
+    color: var(--ct-sky-text);
     font-weight: 700;
     text-decoration: none;
 }
 
 .ct-m-table a:hover {
+    color: var(--ct-sky);
     text-decoration: underline;
 }
 
@@ -1592,22 +1631,34 @@ a.ct-m-kpi:hover {
     color: var(--ct-navy);
 }
 
+.ct-pill-teal {
+    border-color: var(--ct-teal-border);
+    background: var(--ct-teal-soft);
+    color: var(--ct-teal-text);
+}
+
 .ct-pill-sky {
     border-color: var(--ct-sky-border);
     background: var(--ct-sky-soft);
-    color: var(--ct-sky);
+    color: var(--ct-sky-text);
 }
 
 .ct-pill-amber {
     border-color: var(--ct-amber-border);
     background: var(--ct-amber-soft);
-    color: var(--ct-amber);
+    color: var(--ct-amber-text);
 }
 
 .ct-pill-red {
     border-color: var(--ct-danger-border);
     background: var(--ct-danger-soft);
-    color: var(--ct-danger);
+    color: var(--ct-danger-text);
+}
+
+.ct-pill-violet {
+    border-color: var(--ct-violet-border);
+    background: var(--ct-violet-soft);
+    color: var(--ct-violet-text);
 }
 
 .ct-pill-slate {
@@ -1922,8 +1973,13 @@ a.ct-m-kpi:hover {
 }
 
 @keyframes ct-shimmer {
-    0% { background-position: 200% 0; }
-    100% { background-position: -200% 0; }
+    0% {
+        background-position: 200% 0;
+    }
+
+    100% {
+        background-position: -200% 0;
+    }
 }
 
 .ct-map-card {
@@ -1999,11 +2055,27 @@ a.ct-m-kpi:hover {
     border-radius: 50%;
 }
 
-.ct-dot-origin { background: #142B45; }
-.ct-dot-event { background: #F59E0B; }
-.ct-dot-destination { background: #287A57; }
-.ct-dot-ais { background: #0EA5E9; border: 1.5px solid #0369A1; }
-.ct-dot-ais-mock { background: #A855F7; border: 1.5px dashed #6D28D9; }
+.ct-dot-origin {
+    background: #142B45;
+}
+
+.ct-dot-event {
+    background: #F2B544;
+}
+
+.ct-dot-destination {
+    background: #15966B;
+}
+
+.ct-dot-ais {
+    background: #13A6B8;
+    border: 1.5px solid #0C7482;
+}
+
+.ct-dot-ais-mock {
+    background: #8066D8;
+    border: 1.5px dashed #563CB3;
+}
 
 .ct-map-disclaimer {
     margin-top: 8px;
@@ -2391,7 +2463,7 @@ a.ct-m-kpi:hover {
 .ct-status-fill {
     height: 100%;
     border-radius: 999px;
-    background: linear-gradient(90deg, var(--ct-navy) 0%, var(--ct-primary) 100%);
+    background: linear-gradient(90deg, var(--ct-sky) 0%, var(--ct-teal) 52%, var(--ct-primary) 100%);
 }
 
 /* Two-column Operational Workspace (Shipment Detail, Exceptions & Weather) */
@@ -2771,14 +2843,16 @@ textarea:focus-visible {
     color: #CBD5E1;
 }
 
-/* Transparent outline button contrast inside dark Deep Navy banners */
-.ct-hero-banner .ct-btn-outline {
+/* Transparent outline button contrast inside dark Deep Navy banners & landing page */
+.ct-hero-banner .ct-btn-outline,
+.ct-welcome-page .ct-btn-outline {
     background: rgba(255, 255, 255, 0.13);
     border-color: rgba(255, 255, 255, 0.34);
     color: #ffffff;
 }
 
-.ct-hero-banner .ct-btn-outline:hover {
+.ct-hero-banner .ct-btn-outline:hover,
+.ct-welcome-page .ct-btn-outline:hover {
     background: rgba(255, 255, 255, 0.24);
     border-color: rgba(255, 255, 255, 0.62);
     color: #ffffff;
@@ -2985,6 +3059,7 @@ textarea:focus-visible {
 ========================================================================== */
 
 @media (max-width: 1280px) {
+
     .ct-kpi-cols-6,
     .ct-kpi-cols-5 {
         grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -3133,10 +3208,59 @@ textarea:focus-visible {
     }
 }
 
+/* User Sailing Ship Animation Container (Activated automatically when public/animations/* exists) */
+.ct-sail-anim {
+    position: relative;
+    overflow: hidden;
+    border-radius: 12px;
+    border: 1px solid var(--ct-border);
+    background: var(--ct-navy-deep);
+}
+
+.ct-sail-anim-corridor {
+    margin-top: 12px;
+    aspect-ratio: 21 / 7;
+    max-height: 210px;
+}
+
+.ct-sail-anim-hero {
+    aspect-ratio: 16 / 9;
+    max-width: 420px;
+    margin: 0 auto 14px;
+}
+
+.ct-sail-anim-voyage {
+    margin-bottom: 16px;
+    aspect-ratio: 21 / 6;
+    max-height: 200px;
+}
+
+.ct-sail-media {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.ct-sail-caption {
+    position: absolute;
+    left: 10px;
+    bottom: 10px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: rgba(13, 30, 49, 0.78);
+    color: #E6F8FA;
+    font-size: 10.5px;
+    font-weight: 700;
+}
+
 @media (prefers-reduced-motion: reduce) {
+
     *,
     *::before,
     *::after {
         transition: none !important;
+        animation-duration: 0.001ms !important;
+        animation-iteration-count: 1 !important;
     }
 }

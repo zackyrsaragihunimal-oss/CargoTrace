@@ -45,6 +45,8 @@
                 alt="JEK - CargoTrace Mascot"
                 class="ct-guest-mascot"
             >
+
+            <x-maritime.sailing-animation context="hero" />
         </div>
 
         <div style="position:relative; z-index:1; font-size:12px; color:#B7CFC2;">

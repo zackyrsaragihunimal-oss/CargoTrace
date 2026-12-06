@@ -81,6 +81,7 @@
                         <span style="font-size:12px; color:var(--ct-text-muted);">{{ $shipment->destinationLocation->name ?? '' }} &middot; {{ $shipment->destinationLocation->country ?? '-' }}</span>
                     </div>
                 </div>
+                <x-maritime.sailing-animation context="corridor" />
             </section>
 
             <x-indonesia-shipment-map

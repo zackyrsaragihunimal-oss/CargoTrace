@@ -54,7 +54,7 @@
             :label="__('operator.stats.active_shipments')"
             :value="number_format($activeAssignedCount)"
             icon="vessel"
-            tone="emerald"
+            tone="sky"
         />
         <x-ui.kpi-card
             :label="__('operator.stats.delayed_shipments')"
@@ -66,7 +66,7 @@
             :label="__('operator.stats.upcoming_arrivals')"
             :value="number_format($upcomingArrivalsCount)"
             icon="anchor"
-            tone="sky"
+            tone="teal"
         />
         <x-ui.kpi-card
             :label="__('operator.stats.assigned_exceptions')"
@@ -79,7 +79,7 @@
             :label="__('operator.stats.open_in_progress')"
             :value="number_format($openExceptionCount)"
             icon="alert"
-            tone="amber"
+            tone="coral"
             :href="route('exceptions.index')"
         />
         <x-ui.kpi-card
@@ -92,7 +92,7 @@
             :label="__('operator.stats.tracking_today')"
             :value="number_format($todayTrackingCount)"
             icon="voyage"
-            tone="sky"
+            tone="violet"
         />
     </section>
 

@@ -84,6 +84,7 @@
         </section>
 
         <aside class="ct-welcome-card">
+            <x-maritime.sailing-animation context="hero" />
             <img
                 src="{{ asset('images/CargoTrace_JEK_Mascot_Pack/01_General_Authentication/jek-welcome.png') }}"
                 alt="JEK - CargoTrace Maritime Mascot"

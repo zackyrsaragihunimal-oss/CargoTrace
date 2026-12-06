@@ -336,6 +336,8 @@ return [
         'vessel_illustration_badge' => 'Ilustrasi Kategori Kapal',
         'vessel_illustration_hint' => 'Ilustrasi kategori :type · Foto unit kapal spesifik tidak tersedia.',
         'authentic_ports_gallery' => 'Infrastruktur Pelabuhan Indonesia Terverifikasi',
+        'sailing_animation_label' => 'Animasi Kapal Berlayar CargoTrace',
+        'sailing_animation_note' => 'Visual perjalanan kapal (ilustrasi dekoratif, terpisah dari koordinat AIS aktual)',
     ],
     'errors' => [
         'back_dashboard' => 'Kembali ke Dasbor',

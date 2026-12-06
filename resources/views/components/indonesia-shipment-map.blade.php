@@ -36,6 +36,10 @@
             data-label-no-events="{{ __('shipments.map.no_events_yet') }}"
             data-label-ais-real="{{ __('maritime.ui.ais_real_marker') }}"
             data-label-ais-mock="{{ __('maritime.ui.ais_mock_marker') }}"
+            data-label-transit="{{ __('shipments.map.transit_port') }}"
+            data-label-status="{{ __('shipments.map.status') }}"
+            data-label-speed="{{ __('shipments.map.speed') }}"
+            data-label-course="{{ __('shipments.map.course') }}"
         ></div>
 
         <div class="ct-map-legend">

@@ -172,3 +172,11 @@ document.querySelectorAll('[data-ct-tabs]').forEach((tabGroup) => {
         });
     });
 });
+
+// Respect reduced motion preferences for any sailing ship video animations.
+if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    document.querySelectorAll('[data-ct-sailing-animation] video').forEach((video) => {
+        video.pause();
+        video.removeAttribute('autoplay');
+    });
+}

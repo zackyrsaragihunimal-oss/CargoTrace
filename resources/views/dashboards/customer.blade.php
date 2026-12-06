@@ -12,7 +12,7 @@
             'labels' => array_map(fn ($s) => __('customer.statuses.' . $s), $statusChartLabels),
             'datasets' => [[
                 'data' => array_values($shipmentStatusCounts->map(fn ($v) => (int) $v)->toArray()),
-                'backgroundColor' => ['#142B45', '#287A57', '#0EA5E9', '#D97706', '#10B981', '#64748B', '#DC2626'],
+                'backgroundColor' => ['#142B45', '#15966B', '#3985E8', '#13A6B8', '#F2B544', '#8066D8', '#E56D65'],
                 'borderWidth' => 0,
             ]],
         ],
@@ -75,26 +75,26 @@
             :label="__('customer.active_shipments')"
             :value="number_format($activeShipments)"
             icon="voyage"
-            tone="emerald"
+            tone="teal"
         />
         <x-ui.kpi-card
             :label="__('customer.delivered_shipments')"
             :value="number_format($deliveredShipments)"
             icon="vessel"
-            tone="sky"
+            tone="emerald"
         />
         <x-ui.kpi-card
             :label="__('customer.open_exceptions')"
             :value="number_format($openExceptions)"
             icon="alert"
-            tone="amber"
+            tone="coral"
             :href="route('exceptions.index')"
         />
         <x-ui.kpi-card
             :label="__('customer.unread_notifications')"
             :value="number_format($unreadNotifications)"
             icon="bell"
-            tone="emerald"
+            tone="violet"
             :href="route('notifications.index')"
         />
     </section>
