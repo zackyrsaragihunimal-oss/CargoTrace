@@ -1,3 +1,4 @@
+
 <?php
 
 use Illuminate\Foundation\Application;
@@ -13,6 +14,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Trust Railway reverse proxy to detect HTTPS correctly.
+        $middleware->trustProxies(at: '*');
+
         $middleware->statefulApi();
 
         // Register custom middleware aliases.
