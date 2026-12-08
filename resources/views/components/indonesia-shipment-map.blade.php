@@ -1,5 +1,6 @@
 @props([
     'shipments' => [],
+    'ports' => [],
     'title' => null,
     'subtitle' => null,
     'height' => '360px',
@@ -17,7 +18,7 @@
         </span>
     </div>
 
-    @if (empty($shipments))
+    @if (empty($shipments) && empty($ports))
         <x-ui.empty-state
             :title="__('shipments.map.empty_map')"
             mascot="images/CargoTrace_JEK_Mascot_Pack/03_Tracking_Map/jek-map-pointing.png"
@@ -29,6 +30,7 @@
             data-indonesia-map
             data-single="{{ $single ? 'true' : 'false' }}"
             data-shipments='@json($shipments)'
+            data-ports='@json($ports)'
             data-label-origin="{{ __('shipments.map.origin') }}"
             data-label-destination="{{ __('shipments.map.destination') }}"
             data-label-latest="{{ __('shipments.map.latest_event') }}"
@@ -49,6 +51,12 @@
             <span><i class="ct-dot ct-dot-ais"></i> {{ __('maritime.ui.ais_real_marker') }}</span>
             <span><i class="ct-dot ct-dot-ais-mock"></i> {{ __('maritime.ui.ais_mock_marker') }}</span>
         </div>
+
+        @if (empty($shipments))
+            <div class="ct-map-disclaimer" style="background:#F8FAFC; border-top:1px solid var(--ct-border); color:#475569;">
+                {{ __('shipments.map.empty_map') }}
+            </div>
+        @endif
     @endif
 
     <div class="ct-map-disclaimer">

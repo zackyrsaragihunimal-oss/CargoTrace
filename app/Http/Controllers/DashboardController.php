@@ -12,6 +12,8 @@ use App\Models\TrackingEvent;
 use App\Models\User;
 use App\Models\Vessel;
 use App\Models\Voyage;
+use App\Services\AisService;
+use App\Services\MaritimeNewsService;
 use App\Services\ShipmentMapService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
@@ -19,7 +21,9 @@ use Illuminate\Http\Request;
 class DashboardController extends Controller
 {
     public function __construct(
-        private ShipmentMapService $shipmentMapService
+        private ShipmentMapService $shipmentMapService,
+        private AisService $aisService,
+        private MaritimeNewsService $newsService
     ) {
     }
 
@@ -135,6 +139,12 @@ class DashboardController extends Controller
                 ->whereIn('unlocode', ['IDTPP', 'IDSUB', 'IDSRG', 'IDMAK'])
                 ->orderBy('id')
                 ->get(),
+            'mapPorts' => $this->activeMapPorts(),
+
+            'aisOverview' => $this->aisService->getWorkerStatusSummary(),
+            'corridorVessels' => $this->aisService->getCorridorSnapshot(6),
+            'latestMaritimeNews' => MaritimeNews::query()->publishedVisible()->with('port:id,name,city,unlocode')->orderByDesc('published_at')->orderByDesc('id')->limit(4)->get(),
+            'newsFeedHealth' => $this->newsService->getFeedHealthSummary(),
         ]);
     }
 
@@ -245,6 +255,11 @@ class DashboardController extends Controller
             'activeVoyages' => $activeVoyages,
             'hubPorts' => $hubPorts,
             'mapShipments' => $this->shipmentMapService->buildMany($assignedShipments),
+            'mapPorts' => $this->activeMapPorts(),
+            'aisOverview' => $this->aisService->getWorkerStatusSummary(),
+            'corridorVessels' => $this->aisService->getCorridorSnapshot(6),
+            'latestMaritimeNews' => MaritimeNews::query()->publishedVisible()->with('port:id,name,city,unlocode')->orderByDesc('published_at')->orderByDesc('id')->limit(4)->get(),
+            'newsFeedHealth' => $this->newsService->getFeedHealthSummary(),
         ]);
     }
 
@@ -296,11 +311,42 @@ class DashboardController extends Controller
                 ->count(),
             'recentShipments' => $recentShipments,
             'mapShipments' => $this->shipmentMapService->buildMany($recentShipments),
+            'mapPorts' => $this->activeMapPorts(),
             'recentNotifications' => $user->notifications()
                 ->with('shipment')
                 ->latest()
                 ->limit(5)
                 ->get(),
+            'aisDriverMode' => $this->aisService->activeDriver(),
+            'latestMaritimeNews' => MaritimeNews::query()->publishedVisible()->with('port:id,name,city,unlocode')->orderByDesc('published_at')->orderByDesc('id')->limit(4)->get(),
+            'newsFeedHealth' => $this->newsService->getFeedHealthSummary(),
         ]);
+    }
+
+    /**
+     * Daftar pelabuhan laut aktif untuk selalu ditampilkan pada peta Indonesia.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function activeMapPorts(): array
+    {
+        return Location::query()
+            ->where('is_active', true)
+            ->where('is_sea_port', true)
+            ->whereNotNull('latitude')
+            ->whereNotNull('longitude')
+            ->orderBy('name')
+            ->get(['id', 'name', 'city', 'unlocode', 'latitude', 'longitude'])
+            ->map(fn (Location $port): array => [
+                'id' => $port->id,
+                'name' => $port->name,
+                'city' => $port->city,
+                'unlocode' => $port->unlocode,
+                'lat' => (float) $port->latitude,
+                'lng' => (float) $port->longitude,
+                'url' => route('ports.show', $port),
+            ])
+            ->values()
+            ->all();
     }
 }

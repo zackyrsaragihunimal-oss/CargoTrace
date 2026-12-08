@@ -161,4 +161,15 @@ class Shipment extends Model
             ->whereNotIn('current_status', ['DELIVERED', 'CANCELLED'])
             ->whereRaw('COALESCE(estimated_arrival_at, expected_arrival_at) < ?', [now()]);
     }
+
+    public function isDemoRecord(): bool
+    {
+        $num = strtoupper((string) $this->shipment_number);
+
+        return str_starts_with($num, 'CT-MAR-')
+            || str_starts_with($num, 'CT-DEMO-')
+            || str_starts_with($num, 'CT-GLOBAL-')
+            || str_starts_with($num, 'CT-QA-')
+            || ($this->relationLoaded('customer') && $this->customer?->isDemoAccount());
+    }
 }

@@ -9,6 +9,7 @@
         :eyebrow="__('app.notifications')"
         :title="__('notifications.your_notifications')"
         :subtitle="__('notifications.page_description')"
+        icon="bell"
     >
         <x-slot:actions>
             <span class="ct-pill ct-pill-navy" data-notification-unread-label>

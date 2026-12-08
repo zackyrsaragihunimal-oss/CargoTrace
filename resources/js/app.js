@@ -1,6 +1,7 @@
 import './bootstrap';
 import './admin-dashboard';
 import './notifications';
+import './maritime-news-live';
 import './indonesia-map';
 import './jek-assistant';
 import './maritime-charts';

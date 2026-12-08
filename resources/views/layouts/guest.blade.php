@@ -72,7 +72,24 @@
             </div>
         </div>
 
-        <div class="ct-guest-mobile-brand">CARGO<span>TRACE</span></div>
+        <div class="ct-guest-mobile-brand">
+            <div class="ct-guest-mobile-brand-bar">
+                <span class="ct-brand-mark" style="width:32px; height:32px;"><x-ui.icon name="anchor" /></span>
+                <span>CARGO<span>TRACE</span></span>
+            </div>
+            <div class="ct-guest-mobile-hero">
+                <img
+                    src="{{ asset('images/maritime/ports/id-tanjung-priok-jakarta.jpg') }}"
+                    alt="Pelabuhan Tanjung Priok Jakarta"
+                    class="ct-guest-mobile-port"
+                >
+                <img
+                    src="{{ asset('images/CargoTrace_JEK_Mascot_Pack/01_General_Authentication/jek-welcome.png') }}"
+                    alt="JEK - CargoTrace Mascot"
+                    class="ct-guest-mobile-mascot"
+                >
+            </div>
+        </div>
 
         @yield('content')
 

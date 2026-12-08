@@ -173,17 +173,31 @@
         </div>
 
         <div data-ct-tab-panel="ais" hidden>
+            @php
+                $tabIsMock = !empty($aisStatus['is_mock']);
+                $tabFeedStatus = $tabIsMock ? 'MOCK' : ($aisStatus['feed_status'] ?? 'UNAVAILABLE');
+            @endphp
             <div class="ct-m-card-header">
                 <h3>{{ __('maritime.ais.title') }}</h3>
+                <x-ui.status-badge
+                    :status="$tabFeedStatus"
+                    :label="__('maritime.ais.statuses.' . $tabFeedStatus)"
+                    :pulse="!$tabIsMock && $tabFeedStatus === 'LIVE'"
+                />
             </div>
             <div class="ct-spec-table">
                 <div class="ct-spec-row">
                     <small>{{ __('maritime.ais.feed_status') }}</small>
-                    <strong>{{ __('maritime.ais.statuses.' . ($aisStatus['status'] ?? 'UNAVAILABLE')) }}</strong>
+                    <strong>{{ __('maritime.ais.statuses.' . $tabFeedStatus) }}</strong>
                 </div>
                 <div class="ct-spec-row">
                     <small>{{ __('maritime.ais.provider') }}</small>
-                    <strong>{{ $aisStatus['provider'] ?? '-' }}</strong>
+                    <strong>
+                        {{ $aisStatus['source_provider'] ?? '-' }}
+                        @if (!empty($aisStatus['upstream_source']))
+                            ({{ $aisStatus['upstream_source'] }})
+                        @endif
+                    </strong>
                 </div>
                 <div class="ct-spec-row">
                     <small>{{ __('maritime.ais.coordinates') }}</small>
@@ -194,7 +208,10 @@
                 <div class="ct-spec-row">
                     <small>{{ __('maritime.ais.speed_course') }}</small>
                     <strong class="ct-tabular">
-                        {{ $aisStatus['speed_knots'] ?? ($vessel->service_speed_knots ?? '-') }} kn / {{ $aisStatus['course_deg'] ?? '-' }}&deg;
+                        {{ $aisStatus['speed_knots'] ?? '-' }} kn / {{ $aisStatus['course_deg'] ?? '-' }}&deg;
+                        @if (isset($aisStatus['heading_deg']) && $aisStatus['heading_deg'] !== null)
+                            &middot; HDG {{ $aisStatus['heading_deg'] }}&deg;
+                        @endif
                     </strong>
                 </div>
                 <div class="ct-spec-row">
@@ -203,8 +220,18 @@
                 </div>
                 <div class="ct-spec-row">
                     <small>{{ __('maritime.ais.observed_at') }}</small>
-                    <strong class="ct-tabular">{{ $aisStatus['observed_at'] ?? '-' }}</strong>
+                    <strong class="ct-tabular">{{ $aisStatus['observed_at_human'] ?? $aisStatus['observed_at'] ?? '-' }}</strong>
                 </div>
+                <div class="ct-spec-row">
+                    <small>{{ __('maritime.ais.fetched_at') }}</small>
+                    <strong class="ct-tabular">{{ $aisStatus['fetched_at_human'] ?? $aisStatus['fetched_at'] ?? '-' }}</strong>
+                </div>
+                @if (!empty($aisStatus['attribution']))
+                    <div class="ct-spec-row">
+                        <small>{{ __('maritime.ais.attribution') }}</small>
+                        <strong>{{ $aisStatus['attribution'] }}</strong>
+                    </div>
+                @endif
             </div>
         </div>
     </section>

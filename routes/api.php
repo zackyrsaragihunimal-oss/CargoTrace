@@ -106,6 +106,8 @@ Route::middleware(['auth:sanctum', 'active', 'locale', 'throttle:api'])->group(f
     Route::get('/manifests/{manifest}', [ManifestApiController::class, 'show']);
 
     // Marine Weather & Official Maritime News
+    Route::get('/ais/overview', [MaritimeIntelApiController::class, 'aisOverview'])
+        ->middleware('role:admin,operator');
     Route::get('/weather/port', [MaritimeIntelApiController::class, 'portWeather']);
     Route::get('/maritime-news', [MaritimeIntelApiController::class, 'news']);
 

@@ -66,10 +66,16 @@
 
     <x-maritime.sailing-animation context="voyage" />
 
+    <x-maritime.ais-card
+        :vessel="$voyage->vessel"
+        :ais-status="$aisStatus"
+        :can-refresh="auth()->user()->isAdmin() || auth()->user()->isOperator()"
+    />
+
     <section class="ct-m-card">
         <div class="ct-m-card-header"><h3>{{ __('maritime.voyages.stops_title') }}</h3></div>
         @if ($voyage->stops->isEmpty())
-            <x-ui.empty-state :title="__('maritime.common.empty')" />
+            <x-ui.empty-state :title="__('maritime.common.empty')" :compact="true" />
         @else
             <div class="ct-m-table-wrap">
                 <table class="ct-m-table">
@@ -105,7 +111,7 @@
     <section class="ct-m-card">
         <div class="ct-m-card-header"><h3>{{ __('maritime.voyages.attached_shipments') }}</h3></div>
         @if ($shipments->isEmpty())
-            <x-ui.empty-state :title="__('maritime.common.empty')" />
+            <x-ui.empty-state :title="__('maritime.common.empty')" :compact="true" />
         @else
             <div class="ct-m-table-wrap">
                 <table class="ct-m-table">

@@ -107,7 +107,7 @@
         </div>
 
         @if ($assignedShipments->isEmpty())
-            <x-ui.empty-state :title="__('operator.assigned_shipments_section.empty')" />
+            <x-ui.empty-state :title="__('operator.assigned_shipments_section.empty')" :compact="true" />
         @else
             <div class="ct-m-table-wrap">
                 <table class="ct-m-table">
@@ -158,10 +158,27 @@
         @endif
     </section>
 
-    <x-indonesia-shipment-map
-        :shipments="$mapShipments"
-        :title="__('operator.map_title')"
-        height="340px"
+    <div class="ct-m-split-main">
+        <x-indonesia-shipment-map
+            :shipments="$mapShipments"
+            :ports="$mapPorts ?? []"
+            :title="__('operator.map_title')"
+            height="350px"
+        />
+
+        <x-maritime.ais-corridor-monitor
+            :ais-overview="$aisOverview ?? null"
+            :corridor-vessels="$corridorVessels ?? []"
+            :can-sync="true"
+        />
+    </div>
+
+    <x-maritime.news-live-feed
+        :news="$latestMaritimeNews ?? collect()"
+        :feed-health="$newsFeedHealth ?? null"
+        :can-sync="true"
+        :compact="true"
+        :max-items="4"
     />
 
     <section class="ct-m-grid-2">
@@ -270,7 +287,7 @@
             </div>
 
             @if ($recentAssignedExceptions->isEmpty())
-                <x-ui.empty-state :title="__('operator.exceptions.empty')" />
+                <x-ui.empty-state :title="__('operator.exceptions.empty')" :compact="true" />
             @else
                 <div class="ct-m-table-wrap">
                     <table class="ct-m-table" style="min-width:520px;">
@@ -324,7 +341,7 @@
             </div>
 
             @if ($recentTrackingEvents->isEmpty())
-                <x-ui.empty-state :title="__('operator.tracking.empty')" />
+                <x-ui.empty-state :title="__('operator.tracking.empty')" :compact="true" />
             @else
                 <div class="ct-m-table-wrap">
                     <table class="ct-m-table" style="min-width:520px;">

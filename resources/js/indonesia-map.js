@@ -29,6 +29,7 @@ function escapeHtml(value) {
 
 document.querySelectorAll('[data-indonesia-map]').forEach((container) => {
     let shipments = [];
+    let ports = [];
 
     try {
         shipments = JSON.parse(container.dataset.shipments || '[]');
@@ -36,7 +37,16 @@ document.querySelectorAll('[data-indonesia-map]').forEach((container) => {
         shipments = [];
     }
 
-    if (!Array.isArray(shipments) || shipments.length === 0) {
+    try {
+        ports = JSON.parse(container.dataset.ports || '[]');
+    } catch {
+        ports = [];
+    }
+
+    const hasShipments = Array.isArray(shipments) && shipments.length > 0;
+    const hasPorts = Array.isArray(ports) && ports.length > 0;
+
+    if (!hasShipments && !hasPorts) {
         return;
     }
 
@@ -76,6 +86,35 @@ document.querySelectorAll('[data-indonesia-map]').forEach((container) => {
 
     const domesticBounds = [];
     const singleRouteBounds = [];
+
+    if (hasPorts) {
+        ports.forEach((port) => {
+            if (!hasCoordinates(port)) {
+                return;
+            }
+            const pLat = Number(port.lat);
+            const pLng = Number(port.lng);
+            const portLatLng = [pLat, pLng];
+            if (isInIndonesiaCorridor(pLat, pLng)) {
+                domesticBounds.push(portLatLng);
+            }
+
+            L.circleMarker(portLatLng, {
+                radius: 4.5,
+                color: '#142B45',
+                weight: 1.8,
+                fillColor: '#0EA5A4',
+                fillOpacity: 0.78,
+            })
+                .addTo(map)
+                .bindPopup(
+                    `<strong>${escapeHtml(port.city || port.name)}</strong><br>` +
+                    `${escapeHtml(port.name || '')}` +
+                    (port.unlocode ? ` (${escapeHtml(port.unlocode)})` : '') +
+                    (port.url ? `<br><a href="${escapeHtml(port.url)}">${escapeHtml(port.unlocode || 'Port')}</a>` : '')
+                );
+        });
+    }
 
     shipments.forEach((shipment) => {
         const origin = shipment.origin;
@@ -205,9 +244,11 @@ document.querySelectorAll('[data-indonesia-map]').forEach((container) => {
                 .addTo(map)
                 .bindPopup(
                     `<strong>${escapeHtml(ais.vessel_name)} (IMO ${escapeHtml(ais.imo_number || '-')})</strong><br>` +
+                    (ais.mmsi ? `<small>MMSI: ${escapeHtml(ais.mmsi)}</small><br>` : '') +
                     `<strong>${escapeHtml(aisLabel)}</strong> &middot; ${escapeHtml(ais.feed_status)}<br>` +
                     `${escapeHtml(labels.speed)}: ${escapeHtml(ais.speed_knots ?? '-')} kn &middot; ${escapeHtml(labels.course)}: ${escapeHtml(ais.course_deg ?? '-')}&deg;<br>` +
-                    `<small>${escapeHtml(ais.observed_at || '-')}</small>`
+                    (ais.nav_status ? `<small>${escapeHtml(ais.nav_status)}</small><br>` : '') +
+                    `<small>AIS: ${escapeHtml(ais.observed_at || '-')}${ais.source_provider ? ` &middot; ${escapeHtml(ais.source_provider)}` : ''}</small>`
                 );
         }
 
@@ -260,4 +301,8 @@ document.querySelectorAll('[data-indonesia-map]').forEach((container) => {
     window.setTimeout(() => {
         map.invalidateSize();
     }, 220);
+
+    window.addEventListener('resize', () => {
+        map.invalidateSize();
+    }, { passive: true });
 });

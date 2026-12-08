@@ -121,9 +121,23 @@ class VesselApiController extends Controller
 
     public function position(Request $request, Vessel $vessel, AisService $aisService): JsonResponse
     {
+        $user = $request->user();
         $refresh = $request->isMethod('post') || $request->boolean('refresh');
-        if ($refresh && ! ($request->user()->isAdmin() || $request->user()->isOperator())) {
+        if ($refresh && ! ($user->isAdmin() || $user->isOperator())) {
             return response()->json(['message' => __('maritime.common.forbidden')], 403);
+        }
+
+        if ($user->isCustomer()) {
+            $hasAccess = $user->shipments()
+                ->where(function ($query) use ($vessel): void {
+                    $query->where('vessel_id', $vessel->id)
+                        ->orWhereHas('voyage', fn ($voyageQuery) => $voyageQuery->where('vessel_id', $vessel->id));
+                })
+                ->exists();
+
+            if (! $hasAccess) {
+                return response()->json(['message' => __('maritime.common.forbidden')], 403);
+            }
         }
 
         $activeVoyage = $vessel->voyages()
@@ -131,9 +145,15 @@ class VesselApiController extends Controller
             ->latest('scheduled_departure_at')
             ->first();
 
+        $ais = $aisService->getVesselStatus($vessel, $activeVoyage, $refresh);
+        if ($user->isCustomer()) {
+            // Never expose operational worker internals to customer role.
+            unset($ais['worker_status']);
+        }
+
         return response()->json([
             'vessel' => $vessel->only(['id', 'name', 'imo_number', 'mmsi']),
-            'ais' => $aisService->getVesselStatus($vessel, $activeVoyage, $refresh),
+            'ais' => $ais,
         ]);
     }
 }

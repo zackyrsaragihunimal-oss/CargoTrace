@@ -6,6 +6,7 @@ use App\Http\Controllers\ContainerController;
 use App\Http\Controllers\Controller;
 use App\Models\Container;
 use App\Models\Shipment;
+use App\Services\AuditLogService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -43,7 +44,7 @@ class ContainerApiController extends Controller
         return response()->json($query->latest()->paginate($perPage)->withQueryString());
     }
 
-    public function store(Request $request): JsonResponse
+    public function store(Request $request, AuditLogService $auditLogService): JsonResponse
     {
         $user = $request->user();
         abort_unless($user->can('create', Container::class), 403, __('maritime.common.forbidden'));
@@ -76,6 +77,11 @@ class ContainerApiController extends Controller
         if ($container->shipment) {
             $container->shipment->update(['container_count' => $container->shipment->containers()->count()]);
         }
+
+        $auditLogService->record($request, 'CONTAINER_CREATED', 'Container', $container->id, null, [
+            'container_number' => $container->container_number,
+            'shipment_id' => $container->shipment_id,
+        ]);
 
         return response()->json(['message' => __('maritime.containers.created'), 'data' => $container], 201);
     }

@@ -88,7 +88,12 @@
                         @foreach ($shipments as $shipment)
                             <tr>
                                 <td>
-                                    <a href="{{ route('shipments.show', $shipment->id) }}">{{ $shipment->shipment_number }}</a>
+                                    <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                                        <a href="{{ route('shipments.show', $shipment->id) }}">{{ $shipment->shipment_number }}</a>
+                                        <span class="ct-data-tag {{ $shipment->isDemoRecord() ? 'ct-data-tag-demo' : 'ct-data-tag-operational' }}">
+                                            {{ $shipment->isDemoRecord() ? __('maritime.common.demo_data') : __('maritime.common.operational_data') }}
+                                        </span>
+                                    </div>
                                     <span class="ct-subcell">ID: {{ $shipment->id }}</span>
                                 </td>
                                 <td>{{ $shipment->customer->name ?? __('shipments.unavailable') }}</td>

@@ -70,7 +70,12 @@
                         @foreach ($users as $u)
                             <tr>
                                 <td>
-                                    <strong>{{ $u->name }}</strong>
+                                    <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                                        <strong>{{ $u->name }}</strong>
+                                        @if ($u->isDemoAccount())
+                                            <span class="ct-data-tag ct-data-tag-demo">{{ __('maritime.common.demo_data') }}</span>
+                                        @endif
+                                    </div>
                                     <span class="ct-subcell">{{ $u->phone ?? '-' }} &middot; {{ strtoupper($u->preferred_language ?? 'id') }}</span>
                                 </td>
                                 <td>{{ $u->email }}</td>

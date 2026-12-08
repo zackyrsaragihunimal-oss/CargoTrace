@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Carrier;
 use App\Models\Location;
+use App\Services\AuditLogService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -17,8 +18,10 @@ class ResourceApiController extends Controller
         ]);
     }
 
-    public function storeCarrier(Request $request): JsonResponse
+    public function storeCarrier(Request $request, AuditLogService $auditLogService): JsonResponse
     {
+        abort_unless($request->user()->isAdmin(), 403, __('maritime.common.forbidden'));
+
         $validated = $request->validate([
             'code' => ['required', 'string', 'max:30', 'unique:carriers,code'],
             'name' => ['required', 'string', 'max:150'],
@@ -30,6 +33,11 @@ class ResourceApiController extends Controller
         $carrier = Carrier::create([
             ...$validated,
             'is_active' => true,
+        ]);
+
+        $auditLogService->record($request, 'CARRIER_CREATED', 'Carrier', $carrier->id, null, [
+            'code' => $carrier->code,
+            'name' => $carrier->name,
         ]);
 
         return response()->json([
@@ -45,8 +53,10 @@ class ResourceApiController extends Controller
         ]);
     }
 
-    public function storeLocation(Request $request): JsonResponse
+    public function storeLocation(Request $request, AuditLogService $auditLogService): JsonResponse
     {
+        abort_unless($request->user()->isAdmin(), 403, __('maritime.common.forbidden'));
+
         $validated = $request->validate([
             'code' => ['nullable', 'string', 'max:30', 'unique:locations,code'],
             'name' => ['required', 'string', 'max:150'],
@@ -63,6 +73,11 @@ class ResourceApiController extends Controller
         $location = Location::create([
             ...$validated,
             'is_active' => true,
+        ]);
+
+        $auditLogService->record($request, 'LOCATION_CREATED', 'Location', $location->id, null, [
+            'code' => $location->code,
+            'name' => $location->name,
         ]);
 
         return response()->json([

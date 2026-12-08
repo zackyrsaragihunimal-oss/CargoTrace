@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\PortController;
 use App\Models\Location;
+use App\Services\AuditLogService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -37,7 +38,7 @@ class PortApiController extends Controller
         return response()->json($query->orderBy('name')->paginate($perPage)->withQueryString());
     }
 
-    public function store(Request $request): JsonResponse
+    public function store(Request $request, AuditLogService $auditLogService): JsonResponse
     {
         abort_unless($request->user()->isAdmin(), 403, __('maritime.common.forbidden'));
 
@@ -63,6 +64,12 @@ class PortApiController extends Controller
             'location_type' => $validated['location_type'] ?? 'PORT',
             'is_sea_port' => true,
             'is_active' => true,
+        ]);
+
+        $auditLogService->record($request, 'PORT_CREATED', 'Location', $port->id, null, [
+            'code' => $port->code,
+            'unlocode' => $port->unlocode,
+            'name' => $port->name,
         ]);
 
         return response()->json(['message' => __('maritime.ports.created'), 'data' => $port], 201);

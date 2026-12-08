@@ -13,6 +13,8 @@ use App\Http\Controllers\ManifestController;
 use App\Http\Controllers\MaritimeNewsController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PortController;
+use App\Http\Controllers\ReportController;
+use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\ShipmentController;
 use App\Http\Controllers\ShipmentExceptionController;
 use App\Http\Controllers\TrackingEventController;
@@ -136,10 +138,11 @@ Route::middleware(['auth', 'active'])->group(function () {
         ->middleware('role:admin')
         ->name('shipments.cancel');
 
-    // Maritime Domain: Vessels, Ports, Voyages, Containers, Manifests, Maritime News.
+    // Maritime Fleet (Vessels / Ships), Ports, Voyages, Containers, Manifests, Maritime News.
     Route::get('/vessels', [VesselController::class, 'index'])->name('vessels.index');
     Route::get('/vessels/create', [VesselController::class, 'create'])->middleware('role:admin')->name('vessels.create');
     Route::post('/vessels', [VesselController::class, 'store'])->middleware('role:admin')->name('vessels.store');
+    Route::post('/vessels/ais-corridors-sync', [VesselController::class, 'syncCorridors'])->middleware('role:admin,operator')->name('vessels.ais-corridors-sync');
     Route::get('/vessels/{vessel}', [VesselController::class, 'show'])->name('vessels.show');
     Route::post('/vessels/{vessel}/ais-refresh', [VesselController::class, 'refreshAis'])->middleware('role:admin,operator')->name('vessels.ais-refresh');
     Route::get('/vessels/{vessel}/edit', [VesselController::class, 'edit'])->middleware('role:admin')->name('vessels.edit');
@@ -180,6 +183,15 @@ Route::middleware(['auth', 'active'])->group(function () {
 
     Route::get('/maritime-news', [MaritimeNewsController::class, 'index'])->name('maritime-news.index');
     Route::post('/maritime-news/sync', [MaritimeNewsController::class, 'sync'])->middleware('role:admin,operator')->name('maritime-news.sync');
+
+    Route::get('/reports', [ReportController::class, 'index'])->middleware('role:admin,operator,customer')->name('reports.index');
+    Route::get('/reports/export/csv', [ReportController::class, 'exportCsv'])->middleware('role:admin,operator,customer')->name('reports.export.csv');
+    Route::get('/reports/export/pdf', [ReportController::class, 'exportPdf'])->middleware('role:admin,operator,customer')->name('reports.export.pdf');
+
+    Route::get('/settings', [SettingsController::class, 'index'])->middleware('role:admin,operator,customer')->name('settings.index');
+    Route::put('/settings/profile', [SettingsController::class, 'updateProfile'])->middleware('role:admin,operator,customer')->name('settings.profile.update');
+    Route::put('/settings/password', [SettingsController::class, 'updatePassword'])->middleware('role:admin,operator,customer')->name('settings.password.update');
+    Route::put('/settings/system', [SettingsController::class, 'updateSystem'])->middleware('role:admin')->name('settings.system.update');
 
     // Admin User Management.
     Route::prefix('admin')->name('admin.')->middleware('role:admin')->group(function () {

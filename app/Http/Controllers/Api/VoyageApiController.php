@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\VoyageController;
 use App\Models\Voyage;
+use App\Services\AuditLogService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -34,7 +35,7 @@ class VoyageApiController extends Controller
         return response()->json($query->latest('scheduled_departure_at')->paginate($perPage)->withQueryString());
     }
 
-    public function store(Request $request): JsonResponse
+    public function store(Request $request, AuditLogService $auditLogService): JsonResponse
     {
         abort_unless($request->user()->can('create', Voyage::class), 403, __('maritime.common.forbidden'));
 
@@ -55,6 +56,11 @@ class VoyageApiController extends Controller
             'voyage_number' => strtoupper(trim($validated['voyage_number'])),
             'estimated_arrival_at' => $validated['scheduled_arrival_at'],
             'status' => $validated['status'] ?? 'SCHEDULED',
+        ]);
+
+        $auditLogService->record($request, 'VOYAGE_CREATED', 'Voyage', $voyage->id, null, [
+            'voyage_number' => $voyage->voyage_number,
+            'vessel_id' => $voyage->vessel_id,
         ]);
 
         return response()->json(['message' => __('maritime.voyages.created'), 'data' => $voyage], 201);

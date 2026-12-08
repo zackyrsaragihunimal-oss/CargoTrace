@@ -32,7 +32,7 @@ class MaritimeDemoSeeder extends Seeder
             MaritimeMasterSeeder::class,
         ]);
 
-        $demoPasswordHash = Hash::make((string) env('CARGOTRACE_DEMO_PASSWORD', 'CargoTraceDemo#2026'));
+        $demoPasswordHash = Hash::make((string) (config('cargotrace.demo_password') ?: 'CargoTraceDemo#2026'));
 
         $admin = User::where('role', 'admin')->where('is_active', true)->first();
         if (! $admin) {

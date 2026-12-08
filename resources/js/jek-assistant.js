@@ -3,6 +3,24 @@ document.querySelectorAll('[data-jek-assistant]').forEach((assistant) => {
     const panels = assistant.querySelectorAll('[data-jek-panel]');
     const chips = assistant.querySelectorAll('[data-jek-question]');
     const answerBox = assistant.querySelector('[data-jek-answer-box]');
+    const drawer = assistant.querySelector('[data-jek-drawer]');
+    const toggleBtn = assistant.querySelector('[data-jek-toggle]');
+    const openLabel = assistant.querySelector('[data-jek-toggle-label-open]');
+    const closeLabel = assistant.querySelector('[data-jek-toggle-label-close]');
+
+    const setDrawerOpen = (open) => {
+        if (!drawer) return;
+        drawer.hidden = !open;
+        if (toggleBtn) toggleBtn.setAttribute('aria-expanded', String(open));
+        if (openLabel) openLabel.hidden = open;
+        if (closeLabel) closeLabel.hidden = !open;
+    };
+
+    if (toggleBtn) {
+        toggleBtn.addEventListener('click', () => {
+            setDrawerOpen(Boolean(drawer?.hidden));
+        });
+    }
 
     tabs.forEach((tab) => {
         tab.addEventListener('click', () => {
@@ -19,11 +37,14 @@ document.querySelectorAll('[data-jek-assistant]').forEach((assistant) => {
                 panel.classList.toggle('is-active', active);
                 panel.hidden = !active;
             });
+
+            setDrawerOpen(true);
         });
     });
 
     chips.forEach((chip) => {
         chip.addEventListener('click', () => {
+            setDrawerOpen(true);
             chips.forEach((c) => c.classList.remove('is-selected'));
             chip.classList.add('is-selected');
 

@@ -30,9 +30,9 @@ class VesselController extends Controller
         'INACTIVE',
     ];
 
-    public function index(Request $request): View
+    public function index(Request $request, AisService $aisService): View
     {
-        $query = Vessel::query()->with(['carrier:id,name,code', 'latestPosition']);
+        $query = Vessel::query()->with(['carrier:id,name,code', 'latestPosition', 'latestRealPosition']);
 
         if ($request->filled('search')) {
             $search = trim((string) $request->input('search'));
@@ -67,6 +67,13 @@ class VesselController extends Controller
             'vesselTypes' => self::VESSEL_TYPES,
             'statuses' => self::OPERATIONAL_STATUSES,
             'filters' => $request->only(['search', 'vessel_type', 'status', 'carrier_id', 'sort', 'dir']),
+            'aisDriver' => $aisService->activeDriver(),
+            'aisOverview' => $request->user()->isAdmin() || $request->user()->isOperator()
+                ? $aisService->getWorkerStatusSummary()
+                : null,
+            'corridorVessels' => $request->user()->isAdmin() || $request->user()->isOperator()
+                ? $aisService->getCorridorSnapshot(12)
+                : [],
         ]);
     }
 
@@ -125,9 +132,31 @@ class VesselController extends Controller
             ->latest('scheduled_departure_at')
             ->first();
 
-        $aisService->getVesselStatus($vessel, $activeVoyage, true);
+        $status = $aisService->getVesselStatus($vessel, $activeVoyage, true);
+        if (! empty($status['available'])) {
+            return redirect()->route('vessels.show', $vessel)->with('success', __('maritime.ais.refreshed_status', [
+                'status' => __('maritime.ais.statuses.' . ($status['feed_status'] ?? 'LIVE')),
+            ]));
+        }
 
-        return redirect()->route('vessels.show', $vessel)->with('success', __('maritime.ais.refresh'));
+        return redirect()->route('vessels.show', $vessel)->with('status', __('maritime.ais.refreshed_unavailable', [
+            'status' => __('maritime.ais.statuses.' . ($status['feed_status'] ?? 'NO_COVERAGE')),
+        ]));
+    }
+
+    public function syncCorridors(Request $request, AisService $aisService): RedirectResponse
+    {
+        abort_unless($request->user()->isAdmin() || $request->user()->isOperator(), 403, __('maritime.common.forbidden'));
+
+        $summary = $aisService->syncIndonesianCorridorsSnapshot();
+        if (! $summary['ok']) {
+            return redirect()->route('vessels.index')->with('status', __('maritime.ais.corridor_sync_failed'));
+        }
+
+        return redirect()->route('vessels.index')->with('success', __('maritime.ais.corridor_sync_success', [
+            'seen' => $summary['events_seen'],
+            'persisted' => $summary['vessels_persisted'],
+        ]));
     }
 
     public function edit(Request $request, Vessel $vessel): View

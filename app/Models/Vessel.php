@@ -65,6 +65,13 @@ class Vessel extends Model
         return $this->hasOne(VesselPosition::class)->latestOfMany('observed_at');
     }
 
+    public function latestRealPosition(): HasOne
+    {
+        return $this->hasOne(VesselPosition::class)
+            ->where('is_mock', false)
+            ->latestOfMany('observed_at');
+    }
+
     public function trackingEvents(): HasMany
     {
         return $this->hasMany(TrackingEvent::class);

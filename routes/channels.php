@@ -30,3 +30,8 @@ Broadcast::channel('shipment.{id}', function ($user, $id) {
 Broadcast::channel('admin.dashboard', function ($user) {
     return $user->is_active && $user->isAdmin();
 });
+
+// Private channel untuk pembaruan berita maritim real-time seluruh role aktif.
+Broadcast::channel('maritime.news', function ($user) {
+    return (bool) ($user->is_active && ($user->isAdmin() || $user->isOperator() || $user->isCustomer()));
+});

@@ -45,6 +45,9 @@
                     :status="$shipment->current_status"
                     :label="__('shipments.statuses.' . $shipment->current_status)"
                 />
+                <span class="ct-data-tag {{ $shipment->isDemoRecord() ? 'ct-data-tag-demo' : 'ct-data-tag-operational' }}">
+                    {{ $shipment->isDemoRecord() ? __('maritime.common.demo_data') : __('maritime.common.operational_data') }}
+                </span>
                 @if ($shipment->delay_minutes > 0)
                     <span class="ct-pill ct-pill-amber">{{ __('maritime.ui.delay_detected_badge', ['minutes' => $shipment->delay_minutes]) }}</span>
                 @endif
@@ -72,8 +75,11 @@
                         <strong style="display:block; margin-top:4px; font-size:17px; color:var(--ct-navy);">{{ $shipment->originLocation->city ?? '-' }}</strong>
                         <span style="font-size:12px; color:var(--ct-text-muted);">{{ $shipment->originLocation->name ?? '' }} &middot; {{ $shipment->originLocation->country ?? '-' }}</span>
                     </div>
-                    <div class="ct-corridor-arrow" aria-hidden="true">
-                        <x-ui.icon name="arrow-right" />
+                    <div class="ct-corridor-lane" aria-hidden="true">
+                        <div class="ct-corridor-ship-dot">
+                            <x-ui.icon name="vessel" :size="15" />
+                        </div>
+                        <div class="ct-corridor-track"></div>
                     </div>
                     <div class="ct-corridor-node" style="text-align:right;">
                         <small style="display:block; font-size:11px; font-weight:800; color:var(--ct-text-muted); text-transform:uppercase;">{{ __('shipments.destination_label') }}</small>
@@ -100,18 +106,10 @@
                 </div>
                 <div class="ct-weather-strip">
                     @foreach (['origin' => $maritimeWeather['origin'] ?? null, 'destination' => $maritimeWeather['destination'] ?? null] as $weatherType => $weatherData)
-                        <div>
-                            <x-maritime.weather-card
-                                :weather="$weatherData"
-                                :title="$weatherType === 'origin' ? __('maritime.shipment_fields.origin_weather') : __('maritime.shipment_fields.destination_weather')"
-                            />
-                            @if (!empty($weatherData['available']))
-                                <div style="margin-top:6px; font-size:11px; color:var(--ct-text-light);">
-                                    {{ __('shipments.weather.source') }}: {{ $weatherData['source'] ?? 'Open-Meteo' }}
-                                    &middot; {{ __('shipments.weather.observed_at') }}: {{ $weatherData['observed_at'] ?? '-' }}
-                                </div>
-                            @endif
-                        </div>
+                        <x-maritime.weather-card
+                            :weather="$weatherData"
+                            :title="$weatherType === 'origin' ? __('maritime.shipment_fields.origin_weather') : __('maritime.shipment_fields.destination_weather')"
+                        />
                     @endforeach
                 </div>
             </section>
@@ -156,75 +154,73 @@
                 @endif
             </section>
 
-            <div class="ct-m-grid-2">
-                <section class="ct-m-card" style="margin-bottom:0;">
-                    <div class="ct-m-card-header">
-                        <h3>{{ __('maritime.menu.containers') }}</h3>
-                        @if (in_array(auth()->user()->role, ['admin', 'operator'], true))
-                            <a href="{{ route('containers.create', ['shipment_id' => $shipment->id]) }}" class="ct-btn ct-btn-sm ct-btn-outline">+ {{ __('maritime.common.create') }}</a>
-                        @endif
-                    </div>
-
-                    @if ($shipment->containers->isEmpty())
-                        <x-ui.empty-state :title="__('maritime.common.empty')" />
-                    @else
-                        <div class="ct-m-table-wrap">
-                            <table class="ct-m-table" style="min-width:300px;">
-                                <thead>
-                                    <tr>
-                                        <th>{{ __('maritime.containers.container_number') }}</th>
-                                        <th>{{ __('maritime.containers.size_type') }}</th>
-                                        <th>{{ __('maritime.common.status') }}</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @foreach ($shipment->containers as $c)
-                                        <tr>
-                                            <td><a href="{{ route('containers.show', $c) }}">{{ $c->container_number }}</a></td>
-                                            <td>{{ $c->size_type }}</td>
-                                            <td><x-ui.status-badge :status="$c->status" :label="__('maritime.containers.statuses.' . $c->status)" /></td>
-                                        </tr>
-                                    @endforeach
-                                </tbody>
-                            </table>
-                        </div>
+            <section class="ct-m-card" style="margin-bottom:0;">
+                <div class="ct-m-card-header">
+                    <h3>{{ __('maritime.menu.containers') }}</h3>
+                    @if (in_array(auth()->user()->role, ['admin', 'operator'], true))
+                        <a href="{{ route('containers.create', ['shipment_id' => $shipment->id]) }}" class="ct-btn ct-btn-sm ct-btn-outline">+ {{ __('maritime.common.create') }}</a>
                     @endif
-                </section>
+                </div>
 
-                <section class="ct-m-card" style="margin-bottom:0;">
-                    <div class="ct-m-card-header">
-                        <h3>{{ __('maritime.menu.manifests') }}</h3>
-                        @if (in_array(auth()->user()->role, ['admin', 'operator'], true))
-                            <a href="{{ route('manifests.create', ['shipment_id' => $shipment->id]) }}" class="ct-btn ct-btn-sm ct-btn-outline">+ {{ __('maritime.common.create') }}</a>
-                        @endif
-                    </div>
-
-                    @if ($shipment->manifests->isEmpty())
-                        <x-ui.empty-state :title="__('maritime.common.empty')" />
-                    @else
-                        <div class="ct-m-table-wrap">
-                            <table class="ct-m-table" style="min-width:300px;">
-                                <thead>
+                @if ($shipment->containers->isEmpty())
+                    <x-ui.empty-state :title="__('maritime.common.empty')" :compact="true" />
+                @else
+                    <div class="ct-m-table-wrap">
+                        <table class="ct-m-table">
+                            <thead>
+                                <tr>
+                                    <th>{{ __('maritime.containers.container_number') }}</th>
+                                    <th>{{ __('maritime.containers.size_type') }}</th>
+                                    <th>{{ __('maritime.common.status') }}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach ($shipment->containers as $c)
                                     <tr>
-                                        <th>{{ __('maritime.manifests.manifest_number') }}</th>
-                                        <th>{{ __('maritime.manifests.bill_of_lading_number') }}</th>
-                                        <th>{{ __('maritime.manifests.customs_status') }}</th>
+                                        <td><a href="{{ route('containers.show', $c) }}">{{ $c->container_number }}</a></td>
+                                        <td>{{ $c->size_type }}</td>
+                                        <td><x-ui.status-badge :status="$c->status" :label="__('maritime.containers.statuses.' . $c->status)" /></td>
                                     </tr>
-                                </thead>
-                                <tbody>
-                                    @foreach ($shipment->manifests as $m)
-                                        <tr>
-                                            <td><a href="{{ route('manifests.show', $m) }}">{{ $m->manifest_number }}</a></td>
-                                            <td>{{ $m->bill_of_lading_number ?? '-' }}</td>
-                                            <td><x-ui.status-badge :status="$m->customs_status" :label="__('maritime.manifests.statuses.' . $m->customs_status)" /></td>
-                                        </tr>
-                                    @endforeach
-                                </tbody>
-                            </table>
-                        </div>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @endif
+            </section>
+
+            <section class="ct-m-card" style="margin-bottom:0;">
+                <div class="ct-m-card-header">
+                    <h3>{{ __('maritime.menu.manifests') }}</h3>
+                    @if (in_array(auth()->user()->role, ['admin', 'operator'], true))
+                        <a href="{{ route('manifests.create', ['shipment_id' => $shipment->id]) }}" class="ct-btn ct-btn-sm ct-btn-outline">+ {{ __('maritime.common.create') }}</a>
                     @endif
-                </section>
-            </div>
+                </div>
+
+                @if ($shipment->manifests->isEmpty())
+                    <x-ui.empty-state :title="__('maritime.common.empty')" :compact="true" />
+                @else
+                    <div class="ct-m-table-wrap">
+                        <table class="ct-m-table">
+                            <thead>
+                                <tr>
+                                    <th>{{ __('maritime.manifests.manifest_number') }}</th>
+                                    <th>{{ __('maritime.manifests.bill_of_lading_number') }}</th>
+                                    <th>{{ __('maritime.manifests.customs_status') }}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach ($shipment->manifests as $m)
+                                    <tr>
+                                        <td><a href="{{ route('manifests.show', $m) }}">{{ $m->manifest_number }}</a></td>
+                                        <td>{{ $m->bill_of_lading_number ?? '-' }}</td>
+                                        <td><x-ui.status-badge :status="$m->customs_status" :label="__('maritime.manifests.statuses.' . $m->customs_status)" /></td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @endif
+            </section>
 
             <section class="ct-m-card" style="margin-bottom:0;">
                 <div class="ct-m-card-header">
@@ -240,7 +236,7 @@
                 </div>
 
                 @if ($shipment->exceptions->isEmpty())
-                    <x-ui.empty-state :title="__('shipments.no_exceptions')" />
+                    <x-ui.empty-state :title="__('shipments.no_exceptions')" :compact="true" />
                 @else
                     <div class="ct-m-table-wrap">
                         <table class="ct-m-table" style="min-width:520px;">

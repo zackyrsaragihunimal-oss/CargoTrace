@@ -91,7 +91,7 @@ return [
     'event_time' => 'Activity Time',
     'location' => 'Location',
     'event_description' => 'Description',
-    'location_placeholder' => 'Example: Medan Warehouse',
+    'location_placeholder' => 'Example: Belawan Port Terminal, Medan',
     'description_placeholder' => 'Add information about the cargo journey...',
     'save_tracking' => 'Save Tracking Update',
     'default_activity' => 'Shipment Activity',
@@ -137,6 +137,9 @@ return [
         'wind' => 'Wind Speed',
         'source' => 'Data Source',
         'observed_at' => 'Observation Time',
+        'fetched_at' => 'Fetched At',
+        'live_badge' => 'Live API',
+        'cached_badge' => 'Cached Data',
         'unavailable' => 'External weather data is currently unavailable.',
         'conditions' => [
             'clear' => 'Clear',

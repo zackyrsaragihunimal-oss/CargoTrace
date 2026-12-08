@@ -108,10 +108,10 @@
             </div>
 
             @if ($shipmentStatusCounts->isEmpty())
-                <x-ui.empty-state :title="__('customer.no_status')" />
+                <x-ui.empty-state :title="__('customer.no_status')" :compact="true" />
             @else
-                <div class="ct-chart-box" style="height:210px; margin-bottom:14px;">
-                    <canvas data-maritime-chart data-chart-config='@json($customerChartConfig)'></canvas>
+            <div class="ct-chart-box" style="height:210px; margin-bottom:14px;">
+                    <canvas data-maritime-chart aria-label="{{ __('customer.shipment_status') }}" data-chart-config='@json($customerChartConfig)'></canvas>
                 </div>
                 <div class="ct-status-bars">
                     @foreach ($shipmentStatusCounts as $status => $total)
@@ -172,10 +172,23 @@
         </article>
     </section>
 
+    <div class="ct-alert {{ ($aisDriverMode ?? 'mock') === 'mock' ? 'ct-alert-info' : 'ct-alert-success' }}">
+        {{ ($aisDriverMode ?? 'mock') === 'mock' ? __('maritime.ais.customer_mock_notice') : __('maritime.ais.customer_real_notice') }}
+    </div>
+
     <x-indonesia-shipment-map
         :shipments="$mapShipments"
+        :ports="$mapPorts ?? []"
         :title="__('customer.map_title')"
         height="320px"
+    />
+
+    <x-maritime.news-live-feed
+        :news="$latestMaritimeNews ?? collect()"
+        :feed-health="$newsFeedHealth ?? null"
+        :can-sync="false"
+        :compact="true"
+        :max-items="4"
     />
 
     <section class="ct-m-card" id="my-shipments">
@@ -189,7 +202,7 @@
         </div>
 
         @if ($recentShipments->isEmpty())
-            <x-ui.empty-state :title="__('customer.no_shipments')" />
+            <x-ui.empty-state :title="__('customer.no_shipments')" :compact="true" />
         @else
             <div class="ct-m-table-wrap">
                 <table class="ct-m-table">

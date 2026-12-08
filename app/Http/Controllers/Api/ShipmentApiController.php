@@ -6,6 +6,7 @@ use App\Events\AdminDashboardStatsUpdated;
 use App\Http\Controllers\Controller;
 use App\Models\Shipment;
 use App\Models\User;
+use App\Models\Voyage;
 use App\Services\AdminDashboardStatsService;
 use App\Services\AuditLogService;
 use App\Services\ExternalWeatherService;
@@ -91,14 +92,25 @@ class ShipmentApiController extends Controller
         } while (Shipment::where('shipment_number', $shipmentNumber)->exists());
 
         $shipment = DB::transaction(function () use ($validated, $request, $shipmentNumber, $auditLogService, $notificationService) {
+            $voyageId = $validated['voyage_id'] ?? null;
+            $vesselId = $validated['vessel_id'] ?? null;
+
+            if ($voyageId && ! $vesselId) {
+                $vesselId = Voyage::whereKey($voyageId)->value('vessel_id');
+            }
+
+            $operatorId = $request->user()->isAdmin() && array_key_exists('operator_id', $validated)
+                ? $validated['operator_id']
+                : ($request->user()->isOperator() ? $request->user()->id : null);
+
             $shipment = Shipment::create([
                 'shipment_number' => $shipmentNumber,
                 'booking_reference' => $validated['booking_reference'] ?? null,
                 'bill_of_lading_number' => $validated['bill_of_lading_number'] ?? null,
                 'customer_id' => $validated['customer_id'],
                 'carrier_id' => $validated['carrier_id'],
-                'voyage_id' => $validated['voyage_id'] ?? null,
-                'vessel_id' => $validated['vessel_id'] ?? null,
+                'voyage_id' => $voyageId,
+                'vessel_id' => $vesselId,
                 'origin_location_id' => $validated['origin_location_id'],
                 'destination_location_id' => $validated['destination_location_id'],
                 'cargo_type' => $validated['cargo_type'],
@@ -109,7 +121,7 @@ class ShipmentApiController extends Controller
                 'expected_departure_at' => $validated['expected_departure_at'],
                 'expected_arrival_at' => $validated['expected_arrival_at'],
                 'estimated_arrival_at' => $validated['expected_arrival_at'],
-                'operator_id' => $request->user()->isAdmin() && array_key_exists('operator_id', $validated) ? $validated['operator_id'] : null,
+                'operator_id' => $operatorId,
                 'current_status' => 'CREATED',
                 'maritime_notes' => $validated['maritime_notes'] ?? null,
                 'created_by' => $request->user()->id,
@@ -239,6 +251,8 @@ class ShipmentApiController extends Controller
 
     public function destroy(Request $request, Shipment $shipment, AuditLogService $auditLogService): JsonResponse
     {
+        abort_unless($request->user()->can('delete', $shipment), 403, __('shipments.errors.forbidden'));
+
         if ($shipment->trackingEvents()->exists() || $shipment->exceptions()->exists()) {
             return response()->json([
                 'message' => __('shipments.errors.cannot_delete_with_history'),

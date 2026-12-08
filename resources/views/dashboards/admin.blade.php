@@ -149,47 +149,42 @@
         />
     </section>
 
-    <section class="ct-m-kpi-grid ct-kpi-cols-5" aria-label="{{ __('maritime.menu.master_group') }}">
-        <x-ui.kpi-card
-            :label="__('admin.active_users')"
-            :value="number_format($activeUsers)"
-            :meta="__('admin.customers') . ': ' . number_format($totalCustomers) . ' · ' . __('admin.operators') . ': ' . number_format($totalOperators)"
-            icon="users"
-            tone="violet"
-            :href="route('admin.users.index')"
-        />
-        <x-ui.kpi-card
-            :label="__('maritime.menu.vessels')"
-            :value="number_format($totalVessels ?? 0)"
-            :meta="__('maritime.vessels.title')"
-            icon="vessel"
-            tone="navy"
-            :href="route('vessels.index')"
-        />
-        <x-ui.kpi-card
-            :label="__('maritime.menu.voyages')"
-            :value="number_format($activeVoyages ?? 0)"
-            :meta="__('maritime.voyages.title')"
-            icon="voyage"
-            tone="sky"
-            :href="route('voyages.index')"
-        />
-        <x-ui.kpi-card
-            :label="__('maritime.menu.ports')"
-            :value="number_format($totalPorts ?? 0)"
-            :meta="__('maritime.ports.title')"
-            icon="anchor"
-            tone="teal"
-            :href="route('ports.index')"
-        />
-        <x-ui.kpi-card
-            :label="__('maritime.menu.containers')"
-            :value="number_format($totalContainers ?? 0)"
-            :meta="__('maritime.containers.title')"
-            icon="container"
-            tone="emerald"
-            :href="route('containers.index')"
-        />
+    <section class="ct-infra-strip" aria-label="{{ __('maritime.menu.master_group') }}">
+        <a class="ct-infra-chip" href="{{ route('admin.users.index') }}">
+            <span class="ct-kpi-icon ct-kpi-icon-violet"><x-ui.icon name="users" /></span>
+            <span class="ct-infra-chip-body">
+                <span class="ct-infra-chip-label">{{ __('admin.active_users') }}</span>
+                <strong class="ct-infra-chip-value">{{ number_format($activeUsers) }}</strong>
+            </span>
+        </a>
+        <a class="ct-infra-chip" href="{{ route('vessels.index') }}">
+            <span class="ct-kpi-icon ct-kpi-icon-navy"><x-ui.icon name="vessel" /></span>
+            <span class="ct-infra-chip-body">
+                <span class="ct-infra-chip-label">{{ __('maritime.menu.vessels') }}</span>
+                <strong class="ct-infra-chip-value">{{ number_format($totalVessels ?? 0) }}</strong>
+            </span>
+        </a>
+        <a class="ct-infra-chip" href="{{ route('voyages.index') }}">
+            <span class="ct-kpi-icon ct-kpi-icon-sky"><x-ui.icon name="voyage" /></span>
+            <span class="ct-infra-chip-body">
+                <span class="ct-infra-chip-label">{{ __('maritime.menu.voyages') }}</span>
+                <strong class="ct-infra-chip-value">{{ number_format($activeVoyages ?? 0) }}</strong>
+            </span>
+        </a>
+        <a class="ct-infra-chip" href="{{ route('ports.index') }}">
+            <span class="ct-kpi-icon ct-kpi-icon-teal"><x-ui.icon name="anchor" /></span>
+            <span class="ct-infra-chip-body">
+                <span class="ct-infra-chip-label">{{ __('maritime.menu.ports') }}</span>
+                <strong class="ct-infra-chip-value">{{ number_format($totalPorts ?? 0) }}</strong>
+            </span>
+        </a>
+        <a class="ct-infra-chip" href="{{ route('containers.index') }}">
+            <span class="ct-kpi-icon ct-kpi-icon-emerald"><x-ui.icon name="container" /></span>
+            <span class="ct-infra-chip-body">
+                <span class="ct-infra-chip-label">{{ __('maritime.menu.containers') }}</span>
+                <strong class="ct-infra-chip-value">{{ number_format($totalContainers ?? 0) }}</strong>
+            </span>
+        </a>
     </section>
 
     <section class="ct-m-grid-2" aria-label="{{ __('admin.operational_analytics') }}">
@@ -201,8 +196,8 @@
                 </div>
                 <span class="ct-pill ct-pill-navy">{{ __('admin.last_seven_days') }}</span>
             </div>
-            <div class="ct-chart-box" role="img" aria-label="{{ __('admin.shipment_chart') }}">
-                <canvas data-maritime-chart data-chart-config='@json($trendBarConfig)'></canvas>
+            <div class="ct-chart-box">
+                <canvas data-maritime-chart aria-label="{{ __('admin.shipment_chart') }}" data-chart-config='@json($trendBarConfig)'></canvas>
             </div>
         </article>
 
@@ -214,9 +209,13 @@
                 </div>
             </div>
             <div class="ct-m-grid-2" style="align-items:center;">
-                <div class="ct-chart-box" style="height:220px;">
-                    <canvas data-maritime-chart data-chart-config='@json($statusDoughnutConfig)'></canvas>
-                </div>
+                @if (($totalShipments ?? 0) === 0)
+                    <x-ui.empty-state :title="__('maritime.common.empty')" :compact="true" />
+                @else
+                    <div class="ct-chart-box" style="height:220px;">
+                        <canvas data-maritime-chart aria-label="{{ __('admin.shipment_status_overview') }}" data-chart-config='@json($statusDoughnutConfig)'></canvas>
+                    </div>
+                @endif
                 <div class="ct-snapshot-list">
                     <div class="ct-snapshot-row">
                         <span>{{ __('admin.in_transit') }}</span>
@@ -239,114 +238,130 @@
         </article>
     </section>
 
-    <x-indonesia-shipment-map
-        :shipments="$mapShipments"
-        :title="__('admin.map_title')"
-        :caption="__('admin.map_caption')"
-        height="330px"
+    <div class="ct-m-split-main">
+        <x-indonesia-shipment-map
+            :shipments="$mapShipments"
+            :ports="$mapPorts ?? []"
+            :title="__('admin.map_title')"
+            :caption="__('admin.map_caption')"
+            height="350px"
+        />
+
+        <x-maritime.ais-corridor-monitor
+            :ais-overview="$aisOverview ?? null"
+            :corridor-vessels="$corridorVessels ?? []"
+            :can-sync="true"
+        />
+    </div>
+
+    <x-maritime.news-live-feed
+        :news="$latestMaritimeNews ?? collect()"
+        :feed-health="$newsFeedHealth ?? null"
+        :can-sync="true"
+        :compact="true"
+        :max-items="4"
     />
 
-    <section class="ct-m-card" id="shipments">
-        <div class="ct-m-card-header">
-            <div>
-                <h3>{{ __('admin.recent_shipments') }}</h3>
-                <p>{{ __('admin.latest_six_shipments') }}</p>
+    <div class="ct-m-split-table">
+        <section class="ct-m-card" id="shipments">
+            <div class="ct-m-card-header">
+                <div>
+                    <h3>{{ __('admin.recent_shipments') }}</h3>
+                    <p>{{ __('admin.latest_six_shipments') }}</p>
+                </div>
+                <a href="{{ route('shipments.index') }}" class="ct-btn ct-btn-sm ct-btn-outline">{{ __('admin.manage_shipments') }}</a>
             </div>
-            <a href="{{ route('shipments.index') }}" class="ct-btn ct-btn-sm ct-btn-outline">{{ __('admin.manage_shipments') }}</a>
-        </div>
 
-        @if ($recentShipments->isEmpty())
-            <x-ui.empty-state :title="__('admin.no_shipments')" />
-        @else
-            <div class="ct-m-table-wrap">
-                <table class="ct-m-table">
-                    <thead>
-                        <tr>
-                            <th>{{ __('admin.shipment_number') }}</th>
-                            <th>{{ __('admin.customer') }}</th>
-                            <th>{{ __('maritime.shipment_fields.vessel') }}</th>
-                            <th>{{ __('admin.route') }}</th>
-                            <th>{{ __('admin.status') }}</th>
-                            <th>{{ __('admin.created') }}</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach ($recentShipments as $shipment)
+            @if ($recentShipments->isEmpty())
+                <x-ui.empty-state :title="__('admin.no_shipments')" :compact="true" />
+            @else
+                <div class="ct-m-table-wrap">
+                    <table class="ct-m-table" style="min-width:560px;">
+                        <thead>
                             <tr>
-                                <td>
-                                    <a href="{{ route('shipments.show', $shipment) }}">{{ $shipment->shipment_number }}</a>
-                                    @if ($shipment->bill_of_lading_number)
-                                        <span class="ct-subcell">{{ $shipment->bill_of_lading_number }}</span>
-                                    @endif
-                                </td>
-                                <td>{{ $shipment->customer?->name ?? '-' }}</td>
-                                <td>
-                                    {{ $shipment->vessel?->name ?? ($shipment->carrier?->name ?? '-') }}
-                                    @if ($shipment->voyage)
-                                        <span class="ct-subcell">{{ $shipment->voyage->voyage_number }}</span>
-                                    @endif
-                                </td>
-                                <td>
-                                    {{ $shipment->originLocation?->city ?? '-' }} &rarr; {{ $shipment->destinationLocation?->city ?? '-' }}
-                                </td>
-                                <td>
-                                    <x-ui.status-badge
-                                        :status="$shipment->current_status"
-                                        :label="__('admin.statuses.' . strtolower($shipment->current_status))"
-                                    />
-                                </td>
-                                <td class="ct-tabular">{{ $shipment->created_at?->format('d M Y') ?? '-' }}</td>
+                                <th>{{ __('admin.shipment_number') }}</th>
+                                <th>{{ __('admin.customer') }}</th>
+                                <th>{{ __('maritime.shipment_fields.vessel') }}</th>
+                                <th>{{ __('admin.route') }}</th>
+                                <th>{{ __('admin.status') }}</th>
                             </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
-        @endif
-    </section>
+                        </thead>
+                        <tbody>
+                            @foreach ($recentShipments as $shipment)
+                                <tr>
+                                    <td>
+                                        <a href="{{ route('shipments.show', $shipment) }}">{{ $shipment->shipment_number }}</a>
+                                        @if ($shipment->bill_of_lading_number)
+                                            <span class="ct-subcell">{{ $shipment->bill_of_lading_number }}</span>
+                                        @endif
+                                    </td>
+                                    <td>{{ $shipment->customer?->name ?? '-' }}</td>
+                                    <td>
+                                        {{ $shipment->vessel?->name ?? ($shipment->carrier?->name ?? '-') }}
+                                        @if ($shipment->voyage)
+                                            <span class="ct-subcell">{{ $shipment->voyage->voyage_number }}</span>
+                                        @endif
+                                    </td>
+                                    <td>
+                                        {{ $shipment->originLocation?->city ?? '-' }} &rarr; {{ $shipment->destinationLocation?->city ?? '-' }}
+                                    </td>
+                                    <td>
+                                        <x-ui.status-badge
+                                            :status="$shipment->current_status"
+                                            :label="__('admin.statuses.' . strtolower($shipment->current_status))"
+                                        />
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @endif
+        </section>
 
-    <section class="ct-m-card" id="activities">
-        <div class="ct-m-card-header">
-            <div>
-                <h3>{{ __('admin.recent_activities') }}</h3>
-                <p>{{ __('admin.latest_six_activities') }}</p>
+        <section class="ct-m-card" id="activities">
+            <div class="ct-m-card-header">
+                <div>
+                    <h3>{{ __('admin.recent_activities') }}</h3>
+                    <p>{{ __('admin.latest_six_activities') }}</p>
+                </div>
             </div>
-        </div>
 
-        @if ($recentActivities->isEmpty())
-            <x-ui.empty-state :title="__('admin.no_activities')" />
-        @else
-            <div class="ct-m-table-wrap">
-                <table class="ct-m-table">
-                    <thead>
-                        <tr>
-                            <th>{{ __('admin.activity') }}</th>
-                            <th>{{ __('admin.user') }}</th>
-                            <th>{{ __('admin.entity') }}</th>
-                            <th>{{ __('admin.time') }}</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach ($recentActivities as $activity)
+            @if ($recentActivities->isEmpty())
+                <x-ui.empty-state :title="__('admin.no_activities')" :compact="true" />
+            @else
+                <div class="ct-m-table-wrap">
+                    <table class="ct-m-table" style="min-width:320px;">
+                        <thead>
                             <tr>
-                                <td>
-                                    <x-ui.status-badge
-                                        tone="navy"
-                                        :label="\Illuminate\Support\Facades\Lang::has('admin.actions.' . $activity->action) ? __('admin.actions.' . $activity->action) : $activity->action"
-                                    />
-                                </td>
-                                <td>{{ $activity->user?->name ?? __('admin.unknown_system') }}</td>
-                                <td>
-                                    {{ \Illuminate\Support\Facades\Lang::has('admin.entities.' . $activity->entity_type) ? __('admin.entities.' . $activity->entity_type) : $activity->entity_type }}
-                                    #{{ $activity->entity_id ?? '-' }}
-                                </td>
-                                <td class="ct-tabular">{{ $activity->created_at?->format('d M Y H:i') ?? '-' }}</td>
+                                <th>{{ __('admin.activity') }}</th>
+                                <th>{{ __('admin.user') }}</th>
+                                <th>{{ __('admin.time') }}</th>
                             </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
-        @endif
-    </section>
+                        </thead>
+                        <tbody>
+                            @foreach ($recentActivities as $activity)
+                                <tr>
+                                    <td>
+                                        <x-ui.status-badge
+                                            tone="navy"
+                                            :label="\Illuminate\Support\Facades\Lang::has('admin.actions.' . $activity->action) ? __('admin.actions.' . $activity->action) : $activity->action"
+                                        />
+                                        <span class="ct-subcell">
+                                            {{ \Illuminate\Support\Facades\Lang::has('admin.entities.' . $activity->entity_type) ? __('admin.entities.' . $activity->entity_type) : $activity->entity_type }}
+                                            #{{ $activity->entity_id ?? '-' }}
+                                        </span>
+                                    </td>
+                                    <td>{{ $activity->user?->name ?? __('admin.unknown_system') }}</td>
+                                    <td class="ct-tabular">{{ $activity->created_at?->format('d M Y H:i') ?? '-' }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @endif
+        </section>
+    </div>
 
     @if (($featuredPorts ?? collect())->isNotEmpty())
         <section class="ct-m-card" aria-label="{{ __('maritime.ui.authentic_ports_gallery') }}">
@@ -373,70 +388,16 @@
                 <p>{{ __('admin.quick_access') }}</p>
             </div>
         </div>
-        <div class="ct-quick-grid">
-            <a class="ct-quick-link" href="{{ route('shipments.create') }}">
-                <span>
-                    <strong>{{ __('admin.create_shipment') }}</strong>
-                    <small>{{ __('admin.create_shipment_desc') }}</small>
-                </span>
-                <x-ui.icon name="arrow-right" />
-            </a>
-            <a class="ct-quick-link" href="{{ route('shipments.index') }}">
-                <span>
-                    <strong>{{ __('admin.manage_shipments') }}</strong>
-                    <small>{{ __('admin.review_shipments') }}</small>
-                </span>
-                <x-ui.icon name="arrow-right" />
-            </a>
-            <a class="ct-quick-link" href="{{ route('exceptions.index') }}">
-                <span>
-                    <strong>{{ __('admin.manage_exceptions') }}</strong>
-                    <small>{{ __('admin.review_exceptions') }}</small>
-                </span>
-                <x-ui.icon name="arrow-right" />
-            </a>
-            <a class="ct-quick-link" href="{{ route('vessels.index') }}">
-                <span>
-                    <strong>{{ __('maritime.menu.vessels') }}</strong>
-                    <small>{{ __('maritime.vessels.subtitle') }}</small>
-                </span>
-                <x-ui.icon name="arrow-right" />
-            </a>
-            <a class="ct-quick-link" href="{{ route('voyages.index') }}">
-                <span>
-                    <strong>{{ __('maritime.menu.voyages') }}</strong>
-                    <small>{{ __('maritime.voyages.subtitle') }}</small>
-                </span>
-                <x-ui.icon name="arrow-right" />
-            </a>
-            <a class="ct-quick-link" href="{{ route('ports.index') }}">
-                <span>
-                    <strong>{{ __('maritime.menu.ports') }}</strong>
-                    <small>{{ __('maritime.ports.subtitle') }}</small>
-                </span>
-                <x-ui.icon name="arrow-right" />
-            </a>
-            <a class="ct-quick-link" href="{{ route('admin.users.index') }}">
-                <span>
-                    <strong>{{ __('maritime.menu.users') }}</strong>
-                    <small>{{ __('maritime.users.subtitle') }}</small>
-                </span>
-                <x-ui.icon name="arrow-right" />
-            </a>
-            <a class="ct-quick-link" href="{{ route('maritime-news.index') }}">
-                <span>
-                    <strong>{{ __('maritime.menu.news') }}</strong>
-                    <small>{{ __('maritime.news.subtitle') }}</small>
-                </span>
-                <x-ui.icon name="arrow-right" />
-            </a>
-            <a class="ct-quick-link" href="{{ route('notifications.index') }}">
-                <span>
-                    <strong>{{ __('admin.view_notifications') }}</strong>
-                    <small>{{ __('admin.open_notification_center') }}</small>
-                </span>
-                <x-ui.icon name="arrow-right" />
-            </a>
+        <div class="ct-quick-strip">
+            <a class="ct-quick-pill" href="{{ route('shipments.create') }}"><x-ui.icon name="plus" :size="14" /> {{ __('admin.create_shipment') }}</a>
+            <a class="ct-quick-pill" href="{{ route('shipments.index') }}"><x-ui.icon name="shipments" :size="14" /> {{ __('admin.manage_shipments') }}</a>
+            <a class="ct-quick-pill" href="{{ route('exceptions.index') }}"><x-ui.icon name="alert" :size="14" /> {{ __('admin.manage_exceptions') }}</a>
+            <a class="ct-quick-pill" href="{{ route('vessels.index') }}"><x-ui.icon name="vessel" :size="14" /> {{ __('maritime.menu.vessels') }}</a>
+            <a class="ct-quick-pill" href="{{ route('voyages.index') }}"><x-ui.icon name="voyage" :size="14" /> {{ __('maritime.menu.voyages') }}</a>
+            <a class="ct-quick-pill" href="{{ route('ports.index') }}"><x-ui.icon name="anchor" :size="14" /> {{ __('maritime.menu.ports') }}</a>
+            <a class="ct-quick-pill" href="{{ route('admin.users.index') }}"><x-ui.icon name="users" :size="14" /> {{ __('maritime.menu.users') }}</a>
+            <a class="ct-quick-pill" href="{{ route('maritime-news.index') }}"><x-ui.icon name="news" :size="14" /> {{ __('maritime.menu.news') }}</a>
+            <a class="ct-quick-pill" href="{{ route('notifications.index') }}"><x-ui.icon name="bell" :size="14" /> {{ __('admin.view_notifications') }}</a>
         </div>
     </section>
 </div>

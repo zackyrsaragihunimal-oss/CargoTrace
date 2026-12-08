@@ -9,20 +9,22 @@
         :eyebrow="__('app.exceptions')"
         :title="__('exceptions.list_title')"
         :subtitle="__('exceptions.list_description')"
+        icon="alert"
     />
 
     <x-ui.flash-alerts />
 
     @if (auth()->user()->isAdmin() || auth()->user()->isOperator())
-        <section class="ct-m-card">
-            <div class="ct-m-card-header">
-                <div>
-                    <h3>{{ __('exceptions.create_title') }}</h3>
+        <details class="ct-m-card ct-collapse-card" @if ($errors->any() || !empty($prefillShipmentId)) open @endif>
+            <summary class="ct-collapse-summary">
+                <div class="ct-collapse-copy">
+                    <span class="ct-collapse-badge">+ {{ __('exceptions.create_title') }}</span>
                     <p>{{ __('exceptions.create_description') }}</p>
                 </div>
-            </div>
+                <span class="ct-btn ct-btn-primary ct-btn-sm ct-collapse-trigger">{{ __('exceptions.create_title') }}</span>
+            </summary>
 
-            <form method="POST" action="{{ route('exceptions.store') }}">
+            <form method="POST" action="{{ route('exceptions.store') }}" style="margin-top:16px; padding-top:14px; border-top:1px solid var(--ct-border);">
                 @csrf
                 <div class="ct-m-form-grid">
                     <div class="ct-field">
@@ -68,7 +70,7 @@
                     <button type="submit" class="ct-btn ct-btn-primary">{{ __('exceptions.save_exception') }}</button>
                 </div>
             </form>
-        </section>
+        </details>
     @endif
 
     <section class="ct-m-card">
@@ -105,7 +107,7 @@
             />
         @else
             <div class="ct-m-table-wrap">
-                <table class="ct-m-table">
+                <table class="ct-m-table ct-exc-table">
                     <thead>
                         <tr>
                             <th>{{ __('exceptions.columns.exception') }}</th>
@@ -158,36 +160,43 @@
                                 <td>{{ $exception->assignee->name ?? __('exceptions.unassigned') }}</td>
 
                                 @if (auth()->user()->isAdmin() || auth()->user()->isOperator())
-                                    <td style="min-width:210px;">
-                                        @if (auth()->user()->isAdmin() && $exception->status !== 'RESOLVED')
-                                            <form method="POST" action="{{ route('exceptions.assign', $exception) }}" style="display:flex; flex-direction:column; gap:6px; margin-bottom:12px;">
-                                                @csrf
-                                                @method('PATCH')
-                                                <label style="font-size:11px; font-weight:700; color:var(--ct-text-muted);">{{ __('exceptions.assign_operator') }}</label>
-                                                <select name="assigned_to" class="ct-select" required style="min-height:34px; font-size:12px;">
-                                                    <option value="">{{ __('exceptions.choose_operator') }}</option>
-                                                    @foreach ($operators as $operator)
-                                                        <option value="{{ $operator->id }}" @selected((int) $exception->assigned_to === (int) $operator->id)>
-                                                            {{ $operator->name }}
-                                                        </option>
-                                                    @endforeach
-                                                </select>
-                                                <button type="submit" class="ct-btn ct-btn-navy ct-btn-sm">{{ __('exceptions.assign') }}</button>
-                                            </form>
-                                        @endif
+                                    <td style="min-width:175px;">
+                                        @if ($exception->status !== 'RESOLVED')
+                                            <div class="ct-exc-actions">
+                                                @if (auth()->user()->isAdmin())
+                                                    <form method="POST" action="{{ route('exceptions.assign', $exception) }}" class="ct-exc-inline-form">
+                                                        @csrf
+                                                        @method('PATCH')
+                                                        <select name="assigned_to" class="ct-select ct-exc-select" required aria-label="{{ __('exceptions.assign_operator') }}">
+                                                            <option value="">{{ __('exceptions.choose_operator') }}</option>
+                                                            @foreach ($operators as $operator)
+                                                                <option value="{{ $operator->id }}" @selected((int) $exception->assigned_to === (int) $operator->id)>
+                                                                    {{ $operator->name }}
+                                                                </option>
+                                                            @endforeach
+                                                        </select>
+                                                        <button type="submit" class="ct-btn ct-btn-navy ct-btn-sm">{{ __('exceptions.assign') }}</button>
+                                                    </form>
+                                                @endif
 
-                                        @if (!auth()->user()->isCustomer() && $exception->status !== 'RESOLVED')
-                                            <form method="POST" action="{{ route('exceptions.update', $exception) }}" style="display:flex; flex-direction:column; gap:6px;">
-                                                @csrf
-                                                @method('PATCH')
-                                                <label style="font-size:11px; font-weight:700; color:var(--ct-text-muted);">{{ __('exceptions.update_status') }}</label>
-                                                <select name="status" class="ct-select" required style="min-height:34px; font-size:12px;">
-                                                    <option value="IN_PROGRESS" @selected($exception->status === 'IN_PROGRESS')>{{ __('exceptions.statuses.IN_PROGRESS') }}</option>
-                                                    <option value="RESOLVED">{{ __('exceptions.statuses.RESOLVED') }}</option>
-                                                </select>
-                                                <textarea name="resolution_notes" class="ct-textarea" style="min-height:60px; font-size:12px;" maxlength="2000" placeholder="{{ __('exceptions.resolution_placeholder') }}"></textarea>
-                                                <button type="submit" class="ct-btn ct-btn-primary ct-btn-sm">{{ __('exceptions.update') }}</button>
-                                            </form>
+                                                @if (!auth()->user()->isCustomer())
+                                                    <details class="ct-exc-update-drawer">
+                                                        <summary class="ct-btn ct-btn-primary ct-btn-sm" style="width:100%;">{{ __('exceptions.update_status') }}</summary>
+                                                        <form method="POST" action="{{ route('exceptions.update', $exception) }}" class="ct-exc-drawer-form">
+                                                            @csrf
+                                                            @method('PATCH')
+                                                            <select name="status" class="ct-select ct-exc-select" required>
+                                                                <option value="IN_PROGRESS" @selected($exception->status === 'IN_PROGRESS')>{{ __('exceptions.statuses.IN_PROGRESS') }}</option>
+                                                                <option value="RESOLVED">{{ __('exceptions.statuses.RESOLVED') }}</option>
+                                                            </select>
+                                                            <textarea name="resolution_notes" class="ct-textarea" style="min-height:52px; font-size:12px;" maxlength="2000" placeholder="{{ __('exceptions.resolution_placeholder') }}"></textarea>
+                                                            <button type="submit" class="ct-btn ct-btn-primary ct-btn-sm">{{ __('exceptions.update') }}</button>
+                                                        </form>
+                                                    </details>
+                                                @endif
+                                            </div>
+                                        @else
+                                            <span class="ct-pill ct-pill-emerald">{{ __('exceptions.statuses.RESOLVED') }}</span>
                                         @endif
                                     </td>
                                 @endif

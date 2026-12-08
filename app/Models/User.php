@@ -99,4 +99,13 @@ class User extends Authenticatable
     {
         return $this->hasMany(Manifest::class, 'created_by');
     }
+
+    public function isDemoAccount(): bool
+    {
+        $email = strtolower((string) $this->email);
+
+        return str_ends_with($email, '@cargotrace-demo.test')
+            || str_ends_with($email, '@cargotrace-qa.local')
+            || in_array($email, ['demo.admin@cargotrace-demo.test', 'demo.operator@cargotrace-demo.test'], true);
+    }
 }

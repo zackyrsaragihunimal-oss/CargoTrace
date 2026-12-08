@@ -91,7 +91,7 @@ return [
     'event_time' => 'Waktu Aktivitas',
     'location' => 'Lokasi',
     'event_description' => 'Keterangan',
-    'location_placeholder' => 'Contoh: Gudang Medan',
+    'location_placeholder' => 'Contoh: Pelabuhan Belawan Medan',
     'description_placeholder' => 'Tambahkan informasi perjalanan barang...',
     'save_tracking' => 'Simpan Pembaruan Pelacakan',
     'default_activity' => 'Aktivitas Pengiriman',
@@ -137,6 +137,9 @@ return [
         'wind' => 'Kecepatan Angin',
         'source' => 'Sumber Data',
         'observed_at' => 'Waktu Observasi',
+        'fetched_at' => 'Diambil Pada',
+        'live_badge' => 'Live API',
+        'cached_badge' => 'Data Cache',
         'unavailable' => 'Data cuaca eksternal sedang tidak tersedia.',
         'conditions' => [
             'clear' => 'Cerah',

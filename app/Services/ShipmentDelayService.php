@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\AppSetting;
 use App\Models\Shipment;
 use App\Models\TrackingEvent;
 use App\Models\ShipmentException;
@@ -49,9 +50,9 @@ class ShipmentDelayService
                 ->addMinutes($delayMinutes);
         }
 
-        $threshold = config(
-            'cargotrace.departure_delay_threshold_minutes',
-            60
+        $threshold = (int) AppSetting::getValue(
+            'departure_delay_threshold_minutes',
+            config('cargotrace.departure_delay_threshold_minutes', 60)
         );
 
         // Exception hanya dibuat jika keterlambatan mencapai ambang batas.

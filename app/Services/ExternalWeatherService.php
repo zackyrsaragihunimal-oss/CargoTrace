@@ -37,79 +37,90 @@ class ExternalWeatherService
         }
 
         $cacheKey = sprintf('cargotrace:maritime_weather:%.3f:%.3f', $latitude, $longitude);
+        $cached = Cache::get($cacheKey);
 
-        return Cache::remember($cacheKey, now()->addMinutes(15), function () use (
-            $baseUrl,
-            $latitude,
-            $longitude,
-            $locationLabel
-        ) {
-            try {
-                $timeout = (int) config('cargotrace.external_api_timeout', 5);
-                $query = [
-                    'latitude' => round($latitude, 4),
-                    'longitude' => round($longitude, 4),
-                    'current' => 'temperature_2m,relative_humidity_2m,wind_speed_10m,wind_direction_10m,precipitation,weather_code',
-                    'timezone' => 'Asia/Jakarta',
-                ];
+        if (is_array($cached) && ! empty($cached['available'])) {
+            return [
+                ...$cached,
+                'is_cached' => true,
+            ];
+        }
 
-                $apiKey = config('cargotrace.weather_api_key');
+        try {
+            $timeout = (int) config('cargotrace.external_api_timeout', 5);
+            $query = [
+                'latitude' => round($latitude, 4),
+                'longitude' => round($longitude, 4),
+                'current' => 'temperature_2m,relative_humidity_2m,wind_speed_10m,wind_direction_10m,precipitation,weather_code',
+                'timezone' => 'Asia/Jakarta',
+            ];
 
-                if (is_string($apiKey) && $apiKey !== '') {
-                    $query['apikey'] = $apiKey;
-                }
+            $apiKey = config('cargotrace.weather_api_key');
 
-                $response = Http::timeout($timeout)
-                    ->acceptJson()
-                    ->get($baseUrl, $query);
+            if (is_string($apiKey) && $apiKey !== '') {
+                $query['apikey'] = $apiKey;
+            }
 
-                if (! $response->successful()) {
-                    return [
-                        'available' => false,
-                        'location' => $locationLabel,
-                        'source' => 'Open-Meteo',
-                        'error' => 'upstream_unavailable',
-                    ];
-                }
+            $response = Http::timeout($timeout)
+                ->acceptJson()
+                ->get($baseUrl, $query);
 
-                $current = $response->json('current');
-
-                if (! is_array($current) || ! array_key_exists('temperature_2m', $current)) {
-                    return [
-                        'available' => false,
-                        'location' => $locationLabel,
-                        'source' => 'Open-Meteo',
-                        'error' => 'empty_payload',
-                    ];
-                }
-
-                $weatherCode = isset($current['weather_code']) ? (int) $current['weather_code'] : null;
-                $marine = $this->fetchMarineMetrics($latitude, $longitude, $timeout);
-
-                return [
-                    'available' => true,
-                    'location' => $locationLabel,
-                    'temperature_c' => (float) $current['temperature_2m'],
-                    'humidity_pct' => isset($current['relative_humidity_2m']) ? (int) $current['relative_humidity_2m'] : null,
-                    'wind_speed_kmh' => isset($current['wind_speed_10m']) ? (float) $current['wind_speed_10m'] : null,
-                    'wind_direction_deg' => isset($current['wind_direction_10m']) ? (int) $current['wind_direction_10m'] : null,
-                    'precipitation_mm' => isset($current['precipitation']) ? (float) $current['precipitation'] : null,
-                    'wave_height_m' => $marine['wave_height_m'] ?? null,
-                    'wave_period_s' => $marine['wave_period_s'] ?? null,
-                    'weather_code' => $weatherCode,
-                    'condition_key' => $this->mapWeatherCode($weatherCode),
-                    'observed_at' => $current['time'] ?? null,
-                    'source' => 'Open-Meteo',
-                ];
-            } catch (Throwable) {
+            if (! $response->successful()) {
                 return [
                     'available' => false,
                     'location' => $locationLabel,
                     'source' => 'Open-Meteo',
-                    'error' => 'connection_failed',
+                    'is_cached' => false,
+                    'error' => 'upstream_unavailable',
                 ];
             }
-        });
+
+            $current = $response->json('current');
+
+            if (! is_array($current) || ! array_key_exists('temperature_2m', $current)) {
+                return [
+                    'available' => false,
+                    'location' => $locationLabel,
+                    'source' => 'Open-Meteo',
+                    'is_cached' => false,
+                    'error' => 'empty_payload',
+                ];
+            }
+
+            $weatherCode = isset($current['weather_code']) ? (int) $current['weather_code'] : null;
+            $marine = $this->fetchMarineMetrics($latitude, $longitude, $timeout);
+
+            $payload = [
+                'available' => true,
+                'location' => $locationLabel,
+                'temperature_c' => (float) $current['temperature_2m'],
+                'humidity_pct' => isset($current['relative_humidity_2m']) ? (int) $current['relative_humidity_2m'] : null,
+                'wind_speed_kmh' => isset($current['wind_speed_10m']) ? (float) $current['wind_speed_10m'] : null,
+                'wind_direction_deg' => isset($current['wind_direction_10m']) ? (int) $current['wind_direction_10m'] : null,
+                'precipitation_mm' => isset($current['precipitation']) ? (float) $current['precipitation'] : null,
+                'wave_height_m' => $marine['wave_height_m'] ?? null,
+                'wave_period_s' => $marine['wave_period_s'] ?? null,
+                'weather_code' => $weatherCode,
+                'condition_key' => $this->mapWeatherCode($weatherCode),
+                'observed_at' => $current['time'] ?? null,
+                'fetched_at' => now()->toIso8601String(),
+                'is_cached' => false,
+                'source' => 'Open-Meteo',
+            ];
+
+            // Cache only successful weather responses so transient upstream failures can recover on next load.
+            Cache::put($cacheKey, $payload, now()->addMinutes(15));
+
+            return $payload;
+        } catch (Throwable) {
+            return [
+                'available' => false,
+                'location' => $locationLabel,
+                'source' => 'Open-Meteo',
+                'is_cached' => false,
+                'error' => 'connection_failed',
+            ];
+        }
     }
 
     /**

@@ -93,6 +93,7 @@ class ShipmentMapService
             'trackingEvents.location',
             'voyage.stops.port',
             'vessel.latestPosition',
+            'vessel.latestRealPosition',
         ]);
 
         $originCoords = $this->resolveLocationCoordinates(
@@ -175,17 +176,31 @@ class ShipmentMapService
             }
         }
 
-        $latestAis = $shipment->vessel?->latestPosition;
+        $aisService = app(AisService::class);
+        $latestAis = $aisService->activeDriver() === 'mock'
+            ? $shipment->vessel?->latestPosition
+            : $shipment->vessel?->latestRealPosition;
+        $aisRawPayload = is_array($latestAis?->raw_payload) ? $latestAis->raw_payload : [];
+        $aisDisplayStatus = $latestAis
+            ? $aisService->classifyDisplayStatus($latestAis->observed_at, (bool) $latestAis->is_mock, true)
+            : null;
         $aisPayload = $latestAis ? [
             'vessel_name' => $shipment->vessel->name,
             'imo_number' => $shipment->vessel->imo_number,
+            'mmsi' => $shipment->vessel->mmsi,
             'lat' => (float) $latestAis->latitude,
             'lng' => (float) $latestAis->longitude,
             'speed_knots' => $latestAis->speed_knots !== null ? (float) $latestAis->speed_knots : null,
             'course_deg' => $latestAis->course_deg !== null ? (float) $latestAis->course_deg : null,
-            'feed_status' => $latestAis->feed_status,
+            'heading_deg' => $latestAis->heading_deg !== null ? (int) $latestAis->heading_deg : null,
+            'nav_status' => $latestAis->nav_status,
+            'feed_status' => $aisDisplayStatus,
             'is_mock' => (bool) $latestAis->is_mock,
+            'source_provider' => $latestAis->source_provider,
+            'upstream_source' => $aisRawPayload['source'] ?? null,
+            'attribution' => $aisRawPayload['attribution'] ?? null,
             'observed_at' => $latestAis->observed_at?->format('d M Y H:i') ?? '-',
+            'fetched_at' => $latestAis->fetched_at?->format('d M Y H:i') ?? '-',
         ] : null;
 
         $originSvg = $originCoords ? $this->toSvgPoint($originCoords['lat'], $originCoords['lng']) : null;

@@ -5,6 +5,14 @@
 ])
 
 @if ($vessel && !empty($aisStatus))
+    @php
+        $isMock = !empty($aisStatus['is_mock']);
+        $feedStatus = strtoupper((string) ($aisStatus['feed_status'] ?? 'UNAVAILABLE'));
+        if ($isMock) {
+            $feedStatus = 'MOCK';
+        }
+        $statusReason = (string) ($aisStatus['status_reason'] ?? '');
+    @endphp
     <section class="ct-m-card">
         <div class="ct-m-card-header">
             <div>
@@ -14,14 +22,17 @@
                     @if ($vessel->mmsi)
                         <span class="ct-code">MMSI {{ $vessel->mmsi }}</span>
                     @endif
-                    &middot; {{ $aisStatus['source_provider'] ?? 'AIS' }}
+                    <x-ui.status-badge
+                        :tone="$isMock ? 'violet' : 'teal'"
+                        :label="$isMock ? __('maritime.ais.mode_mock') : __('maritime.ais.mode_real')"
+                    />
                 </p>
             </div>
             <div class="ct-m-actions">
                 <x-ui.status-badge
-                    :status="$aisStatus['feed_status'] ?? 'UNAVAILABLE'"
-                    :label="__('maritime.ais.statuses.' . ($aisStatus['feed_status'] ?? 'UNAVAILABLE'))"
-                    :pulse="true"
+                    :status="$feedStatus"
+                    :label="__('maritime.ais.statuses.' . $feedStatus)"
+                    :pulse="!$isMock && $feedStatus === 'LIVE'"
                 />
                 @if ($canRefresh)
                     <form method="POST" action="{{ route('vessels.ais-refresh', $vessel) }}">
@@ -34,10 +45,14 @@
             </div>
         </div>
 
-        @if (!empty($aisStatus['is_mock']))
+        @if ($isMock)
             <div class="ct-alert ct-alert-info">{{ __('maritime.ais.mock_disclaimer') }}</div>
-        @elseif (($aisStatus['status_reason'] ?? '') === 'AWAITING_API_KEY')
+        @elseif ($feedStatus === 'AWAITING_API_KEY' || $statusReason === 'AWAITING_API_KEY')
             <div class="ct-alert ct-alert-warning">{{ __('maritime.ais.awaiting_api_key') }}</div>
+        @elseif ($feedStatus === 'OFFLINE')
+            <div class="ct-alert ct-alert-warning">{{ __('maritime.ais.offline_notice') }}</div>
+        @elseif ($feedStatus === 'NO_COVERAGE')
+            <div class="ct-alert ct-alert-info">{{ __('maritime.ais.no_coverage_notice') }}</div>
         @endif
 
         @if (!empty($aisStatus['available']))
@@ -51,21 +66,45 @@
                     <strong class="ct-tabular">{{ $aisStatus['speed_knots'] ?? '-' }} kn / {{ $aisStatus['course_deg'] ?? '-' }}&deg;</strong>
                 </div>
                 <div class="ct-info-tile">
+                    <small>{{ __('maritime.ais.heading') }}</small>
+                    <strong class="ct-tabular">{{ isset($aisStatus['heading_deg']) && $aisStatus['heading_deg'] !== null ? $aisStatus['heading_deg'] . '°' : '-' }}</strong>
+                </div>
+                <div class="ct-info-tile">
                     <small>{{ __('maritime.ais.nav_status') }}</small>
                     <strong>{{ $aisStatus['nav_status'] ?? '-' }}</strong>
                 </div>
                 <div class="ct-info-tile">
                     <small>{{ __('maritime.ais.observed_at') }}</small>
-                    <strong class="ct-tabular">{{ $aisStatus['observed_at'] ?? '-' }}</strong>
+                    <strong class="ct-tabular">{{ $aisStatus['observed_at_human'] ?? $aisStatus['observed_at'] ?? '-' }}</strong>
                 </div>
                 <div class="ct-info-tile">
-                    <small>{{ __('maritime.ais.provider') }}</small>
-                    <strong>{{ $aisStatus['source_provider'] ?? '-' }}</strong>
+                    <small>{{ __('maritime.ais.fetched_at') }}</small>
+                    <strong class="ct-tabular">{{ $aisStatus['fetched_at_human'] ?? $aisStatus['fetched_at'] ?? '-' }}</strong>
                 </div>
+            </div>
+
+            <div class="ct-ais-meta-bar">
+                <div>
+                    <span>{{ __('maritime.ais.provider') }}:</span>
+                    <strong>
+                        {{ $aisStatus['source_provider'] ?? '-' }}
+                        @if (!empty($aisStatus['upstream_source']))
+                            ({{ $aisStatus['upstream_source'] }})
+                        @endif
+                    </strong>
+                </div>
+                @if (!empty($aisStatus['attribution']))
+                    <div>
+                        <span>{{ __('maritime.ais.attribution') }}:</span>
+                        <strong>{{ $aisStatus['attribution'] }}</strong>
+                    </div>
+                @endif
             </div>
         @else
             <div class="ct-empty-box" style="padding:20px;">
-                <p>{{ __('maritime.ais.unavailable_notice') }}</p>
+                <p>
+                    {{ $feedStatus === 'NO_COVERAGE' ? __('maritime.ais.no_coverage_notice') : __('maritime.ais.unavailable_notice') }}
+                </p>
             </div>
         @endif
     </section>

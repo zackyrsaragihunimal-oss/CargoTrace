@@ -1,136 +1,65 @@
-# CargoTrace Maritime — Production Deployment & Operations Guide
+# Panduan Deployment, Produksi & Analisis Hosting Gratis (Anggaran Rp0) — CargoTrace Maritime
 
-This guide covers safe deployment of **CargoTrace Maritime** on **VPS (Ubuntu + Nginx + PHP 8.2/8.3 FPM + MariaDB)** and **Shared Hosting / cPanel**.
+Dokumen ini berisi daftar periksa penyebaran aplikasi secara aman serta **evaluasi jujur kesiapan hosting gratis (anggaran Rp0)** berdasarkan arsitektur teknis aktual CargoTrace Maritime (PHP 8.2+, Laravel 12, MariaDB, Node/Vite, Scheduler, dan Reverb WebSocket).
+
+> **Catatan Kepatuhan:** Tidak ada deployment ke cloud, aktivasi uji coba berbayar, perubahan database MariaDB ke mesin lain, maupun pembelian domain yang dilakukan tanpa persetujuan eksplisit pemilik proyek.
 
 ---
 
-## 1. Pre-Deployment Checklist
+## 1. Daftar Periksa Pra-Deployment
 
-1. Ensure PHP `>= 8.2` with required extensions: `pdo_mysql`, `mbstring`, `openssl`, `xml`, `simplexml`, `curl`, `tokenizer`, `ctype`, `fileinfo`, `bcmath`.
-2. Verify all automated tests pass locally:
-   ```bash
-   php artisan test --stop-on-failure
-   ```
-3. Build production frontend bundles before packaging/uploading (or build on the server):
-   ```bash
-   npm ci --omit=dev
-   npm run build
+1. **Lingkungan PHP**: Pastikan server memiliki PHP `>= 8.2` beserta ekstensi `pdo_mysql`, `mbstring`, `openssl`, `xml`, `simplexml`, `curl`, `tokenizer`, `ctype`, `fileinfo`, dan `bcmath`.
+2. **Build Produksi Lokal / CI**:
+   ```powershell
    composer install --no-dev --optimize-autoloader
+   npm ci --omit=dev
+   npm.cmd run build
    ```
-4. Never commit `.env` or personal database backups to Git. Copy `.env.production.example` to `.env` directly on the target server and set:
-   - `APP_ENV=production`
-   - `APP_DEBUG=false`
-   - `APP_KEY=` generated via `php artisan key:generate`
-   - `SESSION_SECURE_COOKIE=true` (when served over HTTPS)
-   - `SANCTUM_STATEFUL_DOMAINS=your-domain.com`
-   - Strong database credentials (`DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`).
-   - `CARGOTRACE_AIS_DRIVER=disabled` (or commercial AIS key/URL if provisioned).
-
----
-
-## 2. Database Backup, Migration & Master Seeding
-
-Always take a backup **before** applying migrations in production:
-
-```bash
-mysqldump -u cargotrace_app -p cargotrace_prod > backup_$(date +%Y%m%d_%H%M%S).sql
-```
-
-Apply additive migrations safely (NEVER run `migrate:fresh` or `db:wipe` on production):
-
-```bash
-php artisan migrate --force
-php artisan db:seed --class=DatabaseSeeder --force
-```
-
-Create the initial production Administrator account securely without putting credentials in code:
-
-```bash
-php artisan cargotrace:create-user
-```
-
----
-
-## 3. VPS Deployment (Nginx + PHP-FPM + Supervisor)
-
-1. Point Nginx `root` directly to the `/public` directory (`C:\...\public` -> `/var/www/cargotrace/public`):
-   ```nginx
-   server {
-       listen 443 ssl http2;
-       server_name maritime.yourdomain.example;
-       root /var/www/cargotrace/public;
-       index index.php;
-
-       add_header X-Frame-Options "SAMEORIGIN" always;
-       add_header X-Content-Type-Options "nosniff" always;
-
-       location / {
-           try_files $uri $uri/ /index.php?$query_string;
-       }
-
-       location ~ \.php$ {
-           fastcgi_pass unix:/run/php/php8.3-fpm.sock;
-           fastcgi_param SCRIPT_FILENAME $realpath_root$fastcgi_script_name;
-           include fastcgi_params;
-       }
-
-       location ~ /\.(?!well-known).* {
-           deny all;
-       }
-   }
+3. **Konfigurasi Environment Aman (`.env` di Server)**:
+   Salin dari `.env.production.example`, jangan pernah salin `.env` lokal atau mengunggah `.env` ke Git:
+   - `APP_ENV=production`, `APP_DEBUG=false`
+   - `APP_KEY=` dibuat unik via `php artisan key:generate`
+   - `SESSION_SECURE_COOKIE=true` (jika menggunakan HTTPS)
+   - `SANCTUM_STATEFUL_DOMAINS=domain-anda.example`
+   - `CARGOTRACE_AIS_DRIVER=disabled` atau `openwaters` (gunakan `mock` hanya untuk demo akademik)
+   - Bila server hosting gratis tidak mendukung daemon WebSocket jangka panjang: atur `BROADCAST_CONNECTION=log` dan kosongkan `VITE_REVERB_APP_KEY=` sebelum menjalankan `npm run build` agar antarmuka berjalan mulus tanpa error WebSocket.
+4. **Migrasi & Seeding Aman (Jangan Pernah `migrate:fresh`)**:
+   ```powershell
+   mysqldump -u user_db -p nama_db > backup_sebelum_migrasi.sql
+   php artisan migrate --force
+   php artisan db:seed --class=DatabaseSeeder --force
+   php artisan cargotrace:create-user
    ```
-2. Cache production Laravel configuration, routes, and Blade templates:
-   ```bash
-   php artisan config:cache
-   php artisan route:cache
-   php artisan view:cache
-   php artisan storage:link
-   ```
-3. Optional queue worker (if `QUEUE_CONNECTION=database`) & Reverb WebSocket daemon via Supervisor:
-   ```ini
-   [program:cargotrace-worker]
-   command=php /var/www/cargotrace/artisan queue:work --sleep=3 --tries=3 --max-time=3600
-   autostart=true
-   autorestart=true
-   user=www-data
-   ```
-   If Reverb is not deployed on the server, leave `BROADCAST_CONNECTION=log` and `VITE_REVERB_APP_KEY=` empty so the frontend runs gracefully without WebSocket console errors.
-4. Set cron scheduler (`* * * * * cd /var/www/cargotrace && php artisan schedule:run >> /dev/null 2>&1`).
+   *(Jalankan `php artisan db:seed --class=MaritimeDemoSeeder --force` hanya jika dibutuhkan data demo untuk presentasi).*
 
 ---
 
-## 4. cPanel / Shared Hosting Setup
+## 2. Evaluasi Realistis Platform Hosting Gratis (Anggaran Rp0, Berbekal GitHub)
 
-1. Upload application files above `public_html` (e.g., `/home/user/cargotrace/`).
-2. Symlink `public_html` to `/home/user/cargotrace/public` OR place compiled `public/` contents inside `public_html` and adjust `public_html/index.php` paths (`__DIR__.'/../cargotrace/vendor/autoload.php'`).
-3. Keep `.env` outside the web root with `0600` permissions.
-4. Ensure `storage/` and `bootstrap/cache/` are writable (`0775`).
-5. Set `BROADCAST_CONNECTION=log` and leave `VITE_REVERB_APP_KEY` blank in shared hosting environments that do not allow persistent WebSocket ports.
+Karena anggaran Rp0 dan sumber kode saat ini ada di **GitHub**, berikut perbandingan objektif kompatibilitas fitur CargoTrace terhadap platform hosting gratis yang umum tersedia:
 
----
-
-## 5. Post-Deployment Smoke Verification
-
-1. Verify `GET /up` returns HTTP 200.
-2. Sign in at `/login` as Administrator and check:
-   - `/dashboard` loads KPI counts, Chart.js distribution, and Leaflet maritime map.
-   - `/vessels`, `/ports`, `/voyages`, `/containers`, `/manifests`, `/maritime-news`, `/admin/users` load with HTTP 200.
-3. Verify `/api/login` returns a Sanctum token and `/api/shipments` enforces role scope.
-4. Check `storage/logs/laravel.log` for zero runtime errors.
+| Platform (Tier Gratis) | Kompatibilitas PHP 8.2 / Docker | Database Gratis (`MySQL/MariaDB`) | Reverb WebSocket & Worker | Batas Gratis & Risiko Utama | Kesesuaian untuk CargoTrace |
+| :--- | :---: | :--- | :--- | :--- | :--- |
+| **Railway** (`Trial` / Free tier) | Baik (via Dockerfile PHP 8.2 + Nginx) | Mendukung service **MySQL** dalam proyek yang sama | Bisa jalan sebagai container terpisah, namun menghabiskan kuota RAM/kredit cepat | Kredit gratis terbatas (umumnya \$5 atau 30 hari tergantung tier akun; layanan *sleep* saat idle 5–10 menit; batas RAM ~512 MB). | **Paling kompatibel tanpa mengubah MariaDB/MySQL**, cocok untuk demo jangka pendek jika kuota masih tersedia. |
+| **Render** (`Free Web Service`) | Baik (via Docker) | **Tidak ada MySQL/MariaDB gratis** (hanya PostgreSQL gratis yang **kadaluarsa / terhapus setelah 30 hari** + 14 hari masa tenggang) | Web service tidur setelah 15 menit idle; tidak ideal untuk worker/Reverb kontinu | Aplikasi *cold-start* lambat (~30–50 dtk); tidak menyediakan MariaDB/MySQL gratis dan disk bersifat ephemeral. | **Kurang sesuai tanpa mengubah database atau memakai DB eksternal terpisah**, plus risiko DB terhapus setelah 30 hari. |
+| **Koyeb** (`Free / Starter`) | Baik (via GitHub + Docker) | Tidak menyediakan MySQL/MariaDB permanen gratis | 1 layanan Eco Web (`512 MB RAM`), tidur otomatis | Membutuhkan otorisasi kartu kredit (\$29 pre-auth verifikasi) pada akun baru tertentu; tidak murni tanpa kartu. | Tidak direkomendasikan bila tanpa kartu verifikasi. |
+| **Fly.io** | Baik (via Docker) | Memerlukan konfigurasi volume/MySQL terkelola sendiri | Mendukung proses background | Menuntut registrasi kartu pembayaran meski berada pada batas pemakaian gratis. | Tidak cocok jika syarat mutlak tanpa kartu/biaya apapun. |
+| **Shared Hosting Gratis (mis. InfinityFree)** | PHP tersedia (`8.2`), tanpa Composer/CLI SSH & Docker | MySQL gratis 5 GB | **Tidak mendukung** `artisan queue:work`, `schedule:run` 5 menit, maupun Reverb WebSocket | Document root terkunci di `htdocs` (perlu penyesuaian/pemindahan dari `public/`); batas 50.000 hits/hari; tidak ada eksekusi CLI `npm run build` di server. | Hanya bisa untuk tampilan statis/CRUD dasar bila aset di-build lokal dulu, **tanpa** fitur background sync/Reverb otomatis. |
 
 ---
 
-## 6. Rollback Procedure
+## 3. Kesimpulan & Rekomendasi Strategis Hosting Rp0
 
-If a release causes an issue after deployment:
+1. **Pertahankan MariaDB untuk Local Demo / Tugas Akhir**: Karena presentasi kuliah dijalankan di lingkungan lokal XAMPP (PHP 8.2 + MariaDB + Reverb + Scheduler penuh) dengan performa instan tanpa risiko *sleep* atau kuota habis di tengah presentasi, **demonstrasi lokal XAMPP adalah konfigurasi paling andal**.
+2. **Opsi Terbaik jika Ingin Live URL Gratis untuk Pengujian**: Gunakan **Docker + GitHub** ke penyedia dengan MySQL terpasang (mis. tier gratis awal Railway apabila akun GitHub Anda mendapatkan kuota gratis tanpa kartu, ATAU pasangkan container Web PHP/Laravel stateless di Render/Koyeb dengan MySQL eksternal gratis, sambil mengatur `BROADCAST_CONNECTION=log` dan `SYNC` berita lewat GitHub Actions *scheduled curl* atau tombol manual Admin).
+3. **Jangan Mengubah Mesin Database Secara Sepihak**: Beberapa migrasi dan query scope (`COALESCE`, `DECIMAL`, skema indeks) saat ini diuji dan divalidasi di **MariaDB 10.4.32** dan **SQLite** (test suite). Pemindahan paksa ke PostgreSQL berisiko memunculkan isu SQL dialect sebelum diuji ulang penuh dan belum disetujui pemilik proyek.
 
-```bash
-php artisan down
-git checkout <previous-verified-commit-or-release>
-composer install --no-dev --optimize-autoloader
-php artisan migrate:rollback --step=10 --force
-mysql -u cargotrace_app -p cargotrace_prod < backup_TIMESTAMP.sql   # if schema rollback requires snapshot restore
-php artisan config:clear && php artisan route:clear && php artisan view:clear
-php artisan config:cache && php artisan route:cache && php artisan view:cache
-php artisan up
-```
+---
+
+## 4. Konfigurasi VPS / Shared Hosting Standar (Referensi Produksi Penuh)
+
+Apabila di masa mendatang dipindahkan ke VPS Ubuntu/Debian dengan Nginx + PHP-FPM + MariaDB:
+- Arahkan Nginx `root` ke `/var/www/cargotrace/public` dengan blok blokir berkas tersembunyi (`location ~ /\.(?!well-known).* { deny all; }`).
+- Jalankan `php artisan config:cache && php artisan route:cache && php artisan view:cache && php artisan storage:link`.
+- Aktifkan Cron Scheduler setiap menit (`* * * * * php /var/www/cargotrace/artisan schedule:run >> /dev/null 2>&1`) agar berita RSS maritim tetap tersinkronisasi setiap 5 menit.
+- Gunakan Supervisor untuk `php artisan queue:work` dan `php artisan reverb:start` bila fitur WebSocket aktif penuh.

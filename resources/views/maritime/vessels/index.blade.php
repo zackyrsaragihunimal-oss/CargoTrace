@@ -89,11 +89,16 @@
                                 <td>{{ $vessel->carrier?->name ?? '-' }}</td>
                                 <td class="ct-tabular">{{ $vessel->capacity_teu ? number_format($vessel->capacity_teu) . ' TEU' : '-' }}</td>
                                 <td>
-                                    @php $aisFeed = $vessel->latestPosition?->feed_status ?? 'UNAVAILABLE'; @endphp
+                                    @php
+                                        $aisPos = ($aisDriver ?? 'mock') === 'mock' ? $vessel->latestPosition : $vessel->latestRealPosition;
+                                        $aisFeed = $aisPos
+                                            ? ($aisPos->is_mock ? 'MOCK' : app(\App\Services\AisService::class)->classifyDisplayStatus($aisPos->observed_at, false, true))
+                                            : (($aisDriver ?? 'mock') === 'openwaters' ? 'NO_COVERAGE' : 'UNAVAILABLE');
+                                    @endphp
                                     <x-ui.status-badge
                                         :status="$aisFeed"
                                         :label="__('maritime.ais.statuses.' . $aisFeed)"
-                                        :pulse="true"
+                                        :pulse="!($aisPos?->is_mock) && $aisFeed === 'LIVE'"
                                     />
                                 </td>
                                 <td>
@@ -114,5 +119,11 @@
 
         <div class="ct-pagination">{{ $vessels->links() }}</div>
     </section>
+
+    <x-maritime.ais-corridor-monitor
+        :ais-overview="$aisOverview ?? null"
+        :corridor-vessels="$corridorVessels ?? []"
+        :can-sync="auth()->user()->isAdmin() || auth()->user()->isOperator()"
+    />
 </div>
 @endsection

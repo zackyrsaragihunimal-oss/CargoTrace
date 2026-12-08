@@ -1,8 +1,10 @@
+*.bak
 *.log
 .DS_Store
 .env
 .env.backup
 .env.production
+/database/backups/
 .phpactor.json
 .phpunit.result.cache
 /.fleet
@@ -22,3 +24,11 @@
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# Local backups and temporary verification files
+*.backup*
+*.before_*
+*.localization_backup*
+/scratch/
+/test_output.txt
+/CargoTrace_Manual_Security_Patch.zip

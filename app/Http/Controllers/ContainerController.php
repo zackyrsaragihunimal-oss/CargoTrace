@@ -129,13 +129,24 @@ class ContainerController extends Controller
         if (! empty($validated['shipment_id'])) {
             $shipment = Shipment::findOrFail($validated['shipment_id']);
             abort_unless($user->isAdmin() || $user->can('updateTracking', $shipment), 403, __('maritime.common.forbidden'));
+            $validated['voyage_id'] ??= $shipment->voyage_id;
         }
 
-        $old = ['status' => $container->status, 'seal_number' => $container->seal_number];
+        $previousShipmentId = $container->shipment_id;
+        $old = ['status' => $container->status, 'seal_number' => $container->seal_number, 'shipment_id' => $container->shipment_id];
         $container->update($validated);
+        $container->refresh();
 
-        if ($container->shipment) {
-            $container->shipment->update(['container_count' => $container->shipment->containers()->count()]);
+        if ($previousShipmentId && $previousShipmentId !== $container->shipment_id) {
+            Shipment::whereKey($previousShipmentId)->update([
+                'container_count' => Container::where('shipment_id', $previousShipmentId)->count(),
+            ]);
+        }
+
+        if ($container->shipment_id) {
+            Shipment::whereKey($container->shipment_id)->update([
+                'container_count' => Container::where('shipment_id', $container->shipment_id)->count(),
+            ]);
         }
 
         $auditLogService->record($request, 'CONTAINER_UPDATED', 'Container', $container->id, $old, [

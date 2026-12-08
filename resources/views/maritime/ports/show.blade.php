@@ -192,5 +192,15 @@
             </div>
         </div>
     </section>
+
+    <x-maritime.news-live-feed
+        :news="$portNews['items'] ?? collect()"
+        :feed-health="$portNews['feed_health'] ?? null"
+        :port-id="$port->id"
+        :can-sync="false"
+        :compact="true"
+        :compact-empty="true"
+        :max-items="6"
+    />
 </div>
 @endsection

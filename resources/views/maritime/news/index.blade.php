@@ -26,7 +26,7 @@
     <x-ui.flash-alerts />
 
     <section class="ct-m-card">
-        <form method="GET" action="{{ route('maritime-news.index') }}" class="ct-m-filter-bar">
+        <form method="GET" action="{{ route('maritime-news.index') }}" class="ct-m-filter-bar" style="margin-bottom:0;">
             <select name="port_id" class="ct-select">
                 <option value="">{{ __('maritime.news.all_ports') }}</option>
                 @foreach ($ports as $p)
@@ -48,43 +48,21 @@
                 <a href="{{ route('maritime-news.index') }}" class="ct-btn ct-btn-outline ct-btn-sm">{{ __('maritime.common.reset') }}</a>
             @endif
         </form>
-
-        @if ($newsItems->isEmpty())
-            <x-ui.empty-state
-                :title="__('maritime.news.empty_title')"
-                :description="__('maritime.news.empty_description')"
-                mascot="images/CargoTrace_JEK_Mascot_Pack/06_Empty_States_System/jek-searching.png"
-            />
-        @else
-            <div class="ct-m-grid-2">
-                @foreach ($newsItems as $item)
-                    <article class="ct-info-tile" style="background:#fff; display:flex; flex-direction:column; gap:10px; padding:18px;">
-                        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-                            <x-ui.status-badge tone="navy" :label="$item->source_name" />
-                            <span class="ct-tabular" style="font-size:11px; color:var(--ct-text-muted);">{{ $item->published_at?->format('d M Y H:i') ?? $item->fetched_at?->format('d M Y H:i') }}</span>
-                        </div>
-                        <h3 style="margin:0; font-size:15px; color:var(--ct-navy); line-height:1.45;">{{ $item->title }}</h3>
-                        @if ($item->summary)
-                            <p style="margin:0; font-size:12px; color:var(--ct-text-muted); line-height:1.6;">{{ $item->summary }}</p>
-                        @endif
-                        <div style="margin-top:auto; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-                            <div>
-                                @if ($item->port)
-                                    <x-ui.status-badge tone="emerald" :label="$item->port->city" />
-                                @endif
-                            </div>
-                            @if (preg_match('#^https?://#i', (string) $item->article_url))
-                                <a href="{{ $item->article_url }}" target="_blank" rel="noopener noreferrer" class="ct-btn ct-btn-sm ct-btn-outline">
-                                    {{ __('maritime.news.read_source') }} &rarr;
-                                </a>
-                            @endif
-                        </div>
-                    </article>
-                @endforeach
-            </div>
-
-            <div class="ct-pagination">{{ $newsItems->links() }}</div>
-        @endif
     </section>
+
+    <x-maritime.news-live-feed
+        :news="$newsItems"
+        :feed-health="$feedHealth ?? null"
+        :port-id="$filters['port_id'] ?? null"
+        :filter-category="$filters['category'] ?? null"
+        :can-sync="false"
+        :show-view-all="false"
+        :max-items="12"
+        subtitle=""
+    />
+
+    @if ($newsItems->hasPages())
+        <div class="ct-pagination">{{ $newsItems->links() }}</div>
+    @endif
 </div>
 @endsection

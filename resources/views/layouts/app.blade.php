@@ -103,6 +103,14 @@
                 <x-ui.icon name="news" />
                 <span class="ct-nav-label">{{ __('maritime.menu.news') }}</span>
             </a>
+            <a href="{{ route('reports.index') }}" class="{{ request()->routeIs('reports.*') ? 'active' : '' }}">
+                <x-ui.icon name="reports" />
+                <span class="ct-nav-label">{{ __('maritime.menu.reports') }}</span>
+            </a>
+            <a href="{{ route('settings.index') }}" class="{{ request()->routeIs('settings.*') ? 'active' : '' }}">
+                <x-ui.icon name="settings" />
+                <span class="ct-nav-label">{{ __('maritime.menu.settings') }}</span>
+            </a>
         </nav>
 
         @if ($currentUser->isAdmin())

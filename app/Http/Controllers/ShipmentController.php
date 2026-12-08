@@ -94,6 +94,7 @@ class ShipmentController extends Controller
             ->get();
 
         $locations = Location::where('is_active', true)
+            ->orderByDesc('is_sea_port')
             ->orderBy('name')
             ->get();
 
@@ -204,14 +205,22 @@ class ShipmentController extends Controller
 
         // Menyimpan shipment dalam transaksi database.
         DB::transaction(function () use ($validated, $request, $shipmentNumber, $auditLogService, $notificationService) {
+            $voyageId = $validated['voyage_id'] ?? null;
+            $vesselId = $validated['vessel_id'] ?? null;
+
+            if ($voyageId && ! $vesselId) {
+                $vesselId = Voyage::whereKey($voyageId)->value('vessel_id');
+            }
+
             $shipment = Shipment::create([
                 'shipment_number' => $shipmentNumber,
                 'booking_reference' => ! empty($validated['booking_reference']) ? strtoupper(trim($validated['booking_reference'])) : null,
                 'bill_of_lading_number' => ! empty($validated['bill_of_lading_number']) ? strtoupper(trim($validated['bill_of_lading_number'])) : null,
                 'customer_id' => $validated['customer_id'],
                 'carrier_id' => $validated['carrier_id'],
-                'voyage_id' => $validated['voyage_id'] ?? null,
-                'vessel_id' => $validated['vessel_id'] ?? null,
+                'voyage_id' => $voyageId,
+                'vessel_id' => $vesselId,
+                'operator_id' => $request->user()->isOperator() ? $request->user()->id : null,
                 'origin_location_id' => $validated['origin_location_id'],
                 'destination_location_id' => $validated['destination_location_id'],
                 'cargo_type' => $validated['cargo_type'],

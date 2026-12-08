@@ -1,91 +1,109 @@
-# CargoTrace Maritime — Global Ocean Freight Visibility & Tracking Platform
+# CargoTrace Maritime — Sistem Informasi Manajemen & Visibilitas Kargo Laut
 
-**CargoTrace Maritime** is an enterprise-grade sea cargo shipment visibility, voyage scheduling, container & manifest tracking, and port intelligence platform built with **Laravel 12**, **MariaDB / MySQL**, **Laravel Sanctum**, **Laravel Reverb**, **Leaflet.js + OpenStreetMap**, **Chart.js**, and **Tailwind CSS v4**.
+**CargoTrace Maritime** adalah platform web dan REST API berbasis **Laravel 12** dan **MariaDB** yang dirancang khusus untuk manajemen, penjadwalan pelayaran, pemantauan kontainer, manifes/Bill of Lading (B/L), dan pelacakan pengiriman **kargo jalur laut** di koridor Nusantara (`Tol Laut`) serta pelabuhan internasional.
 
-Focused specifically on **Indonesian archipelago (`Tol Laut` / Nusantara)** and **international maritime shipping lanes**, CargoTrace centralizes ocean bookings, vessel fleets, sea ports, voyage port calls, ISO containers, manifests / Bill of Lading documents, AIS telemetry status, marine weather context, official maritime news feeds, deterministic delay detection, and exception workflows.
-
----
-
-## Core Platform Capabilities
-
-- **Role-Based Access Control (RBAC & IDOR Protection)**:
-  - **Administrator**: Full platform governance, User Management CRUD (with self-deactivation and last-active-admin protection), Vessel & Port master data management, shipment editing/cancellation, operator assignment, audit trails, and interactive Chart.js analytics.
-  - **Logistics Operator**: Operational visibility restricted strictly to assigned shipments (`operator_id`) and assigned exceptions, chronological maritime tracking milestone recording, voyage/container/manifest management, and exception resolution.
-  - **Customer**: Strictly isolated visibility of owned bookings/shipments, containers, manifests, interactive sea corridor map, port weather, and bilingual real-time notifications.
-- **Maritime Domain Modules**:
-  - **Vessels Fleet (`/vessels`)**: IMO number, MMSI, call sign, TEU capacity, DWT, service speed, operational status (`ACTIVE`, `AT_SEA`, `IN_PORT`, `MAINTENANCE`, `INACTIVE`), and AIS telemetry status.
-  - **Sea Ports (`/ports`)**: Indonesian domestic hubs (Tanjung Priok, Tanjung Perak, Belawan, Tanjung Emas, Makassar, Bitung, Balikpapan, Batam, Banjarmasin, Benoa, Sorong, Jayapura) and international transshipment hubs (Singapore, Port Klang, Shanghai, Tokyo, Dubai, Rotterdam, Sydney, Los Angeles) with UN/LOCODE, berth counts, draft limits, marine weather, and port-tagged maritime news.
-  - **Voyages & Sailing Schedules (`/voyages`)**: Multi-stop sailing routes (`ORIGIN`, ordered `TRANSIT` calls, `DESTINATION`), ETD/ETA/ATD/ATA schedules, and voyage status progression.
-  - **Containers (`/containers`) & Manifests / B/L (`/manifests`)**: ISO container numbers (`20GP`/`40GP`/`40HC`/`20RF`/`40RF`), customs seals, weight/volume, reefer temperatures, hazmat flags, and customs clearance status (`DRAFT`, `SUBMITTED`, `CLEARED`, `HOLD`).
-- **Unified Lifecycle & Deterministic Delay Rules**:
-  - `TrackingService` enforces chronological timestamps, terminal-state protection (`DELIVERED`, `CANCELLED`), and sequential transitions supporting both canonical tracking events (`BOOKING`, `PICKUP`, `DEPARTURE`, `ARRIVAL`, `DELIVERY`, `INSPECTION`) and maritime milestones (`BOOKING_CONFIRMED`, `LOADING`, `VESSEL_DEPARTED`, `PORT_ARRIVAL`, `CUSTOMS_INSPECTION`, `DELIVERED`).
-  - `ShipmentDelayService` recalculates `estimated_arrival_at` when departure trails `expected_departure_at` and creates a non-duplicated `DEPARTURE_DELAY` exception at the configurable `CARGOTRACE_DEPARTURE_DELAY_THRESHOLD_MINUTES` threshold (default `60`).
-- **AIS Vessel Position Architecture (`AisService`)**:
-  - Classifies position freshness honestly as `LIVE` (`<= 15m`), `DELAYED` (`<= 180m`), `STALE` (`<= 24h`), or `UNAVAILABLE`.
-  - Uses `MockAisProvider` in demo/local mode (explicitly badged `[DEMO/MOCK]`) and returns `AWAITING_API_KEY` (`UNAVAILABLE`) when live external credentials are absent. Never fabricates live GPS or overrides official booking status.
-- **Marine Port Weather & Official Maritime News**:
-  - **Open-Meteo Forecast + Marine API** provides origin, transit, and destination port temperature, wind speed/direction, precipitation, and wave height with 15-minute caching and safe error fallback.
-  - **Maritime News (`MaritimeNewsService`)** parses official maritime RSS/Atom feeds via Laravel HTTP Client (`LIBXML_NONET`), deduplicates via URL hash, tags matching sea ports, and shows a transparent empty state when offline.
-- **Bilingual UI (Indonesian Default + Full English)** & **JEK Live Assistant**.
+Proyek ini dikembangkan untuk pemenuhan tugas akhir akademik **Program Studi Sistem Informasi, Universitas Malikussaleh — Semester 3, Kelas A(2)**, dengan arsitektur berlapis, keamanan RBAC/IDOR ketat, antarmuka dwibahasa (**Bahasa Indonesia** default + **English**), dan integrasi sumber eksternal yang transparan.
 
 ---
 
-## Tech Stack
+## Ruang Lingkup Fungsional Utama
 
-- **Backend**: PHP 8.2+, Laravel 12 (`v12.75.0+`), Laravel Sanctum, Laravel Reverb
-- **Database**: MariaDB 10.4 / MySQL 8+ (SQLite `:memory:` for PHPUnit)
-- **Frontend**: Blade Templates, Tailwind CSS v4, Vanilla JS, Vite 7, Leaflet.js + OpenStreetMap, Chart.js 4
-- **Testing**: PHPUnit 11 (`php artisan test`)
-
----
-
-## Local Setup
-
-1. **Install dependencies**:
-   ```bash
-   composer install
-   npm install
-   ```
-2. **Environment configuration**:
-   ```bash
-   cp .env.example .env
-   php artisan key:generate
-   ```
-   Configure `DB_*` credentials and optional `CARGOTRACE_AIS_DRIVER` / `CARGOTRACE_WEATHER_*` values in `.env`.
-3. **Run migrations & core master data**:
-   ```bash
-   php artisan migrate
-   php artisan db:seed
-   ```
-4. **(Optional) Populate synthetic maritime dataset (50+ customers & 55+ maritime bookings/shipments)**:
-   ```bash
-   php artisan db:seed --class=MaritimeDemoSeeder
-   ```
-   *Note: `MaritimeDemoSeeder` is strictly idempotent and preserves existing user accounts. Default demo accounts use `CARGOTRACE_DEMO_PASSWORD` (default `CargoTraceDemo#2026` if unset; never use demo accounts in production).*
-5. **Create an Administrator or Operator interactively**:
-   ```bash
-   php artisan cargotrace:create-user
-   ```
-6. **Build frontend assets & serve locally**:
-   ```bash
-   npm run build
-   php artisan serve
-   ```
+1. **Manajemen Armada, Pelabuhan & Pelayaran (`Master Maritime`)**:
+   - **Armada Kapal (`/vessels`)**: Nomor IMO, MMSI, call sign, kapasitas TEU, bobot mati (DWT), kecepatan dinas, status operasional, dan status telemetri AIS.
+   - **Pelabuhan Laut (`/ports`)**: 21 pelabuhan laut aktif (17 lokasi Indonesia & hub internasional) lengkap dengan UN/LOCODE, jumlah dermaga (`berth_count`), kedalaman draf (`max_draft_meters`), koordinat geografis, dokumentasi foto pelabuhan terverifikasi, serta integrasi cuaca maritim.
+   - **Jadwal Pelayaran (`/voyages`)**: Rute pelayaran terstruktur (`ORIGIN`, urutan `TRANSIT` stop pada `voyage_stops`, dan `DESTINATION`) beserta jadwal ETD/ETA/ATD/ATA.
+2. **Operasional Pengiriman Kargo Laut**:
+   - **Pengiriman (`/shipments`)**: Manajemen booking laut (`FCL`/`LCL`/`BULK`/`RORO`), `Incoterms`, `Bill of Lading`, rincian barang (`shipment_items`), peta rute **Leaflet.js**, linimasa pelacakan kronologis, serta aturan keterlambatan deterministik (`ShipmentDelayService`).
+   - **Kontainer ISO (`/containers`) & Manifes B/L (`/manifests`)**: Pengelolaan nomor kontainer, tipe (`20GP`, `40GP`, `40HC`, `20RF`, `40RF`), nomor segel, flag reefer/hazmat, status kepabeanan (`DRAFT`, `SUBMITTED`, `CLEARED`, `HOLD`), dan sinkronisasi otomatis `container_count`.
+   - **Kendala & Notifikasi (`/exceptions`, `/notifications`)**: Pencatatan kendala manual/otomatis (`DEPARTURE_DELAY`), penugasan operator, audit trail (`audit_logs`), dan notifikasi dwibahasa melalui database serta **Laravel Reverb**.
+3. **Intelijen Eksternal & Asisten Informasi**:
+   - **Cuaca Pelabuhan (`Open-Meteo`)**: Suhu, kecepatan/arah angin, kelembapan, curah hujan, serta tinggi gelombang laut (*Open-Meteo Marine API*) dengan cache 15 menit yang tidak menyimpan error sementara dan membedakan badge `Live API` vs `Data Cache`.
+   - **Berita Maritim (`/maritime-news`)**: Agregasi RSS resmi dari **gCaptain** dan **The Maritime Executive** setiap 5 menit melalui Laravel Scheduler (dengan deduplikasi hash URL/GUID).
+   - **AIS Vessel Position (`AisService`)**: Mendukung mode simulasi demo yang dilabeli jujur (`SIMULATED / MOCK AIS`) serta arsitektur adapter real-time **Open Waters AIS** (REST snapshot & WebSocket worker `php artisan ais:stream-worker`).
+   - **JEK Live Assistant**: Asisten FAQ dan ringkasan dasbor yang terisolasi sesuai role tanpa mengarang status atau koordinat kapal.
 
 ---
 
-## Automated Testing
+## Ringkasan Role Pengguna
 
-```bash
-php artisan test
+| Role | Hak Akses Utama | Batasan Isolasi |
+| :--- | :--- | :--- |
+| **Administrator** | Manajemen penuh pengguna (`/admin/users`), kapal, pelabuhan, pelayaran, pengiriman, kontainer, manifes, penugasan operator, pembatalan/edit shipment, dan dasbor statistik global. | Tidak dapat menonaktifkan/menghapus diri sendiri atau admin aktif terakhir. |
+| **Operator** | Mengelola voyage/kontainer/manifes pada shipment yang menjadi tanggung jawabnya, membuat shipment (otomatis terikat ke `operator_id` pembuat), mencatat milestone tracking, dan memperbarui status kendala yang ditugaskan kepadanya. | Hanya melihat & memproses shipment dengan `operator_id` miliknya serta kendala yang ditugaskan (`assigned_to`). |
+| **Customer** | Memantau pengiriman, kontainer, manifes, jadwal voyage terkait, peta rute, cuaca pelabuhan, berita maritim, kendala pengiriman, dan notifikasi miliknya sendiri. | Terisolasi penuh pada `customer_id` miliknya (akses IDOR web maupun API mengembalikan `403 Forbidden`); tidak dapat membuat shipment/tracking. |
+
+---
+
+## Spesifikasi Teknologi
+
+- **Backend**: PHP `8.2+` (terverifikasi pada `8.2.12`), Laravel `12.75.0`, Laravel Sanctum, Laravel Reverb.
+- **Database**: MariaDB `10.4.32` / MySQL `8+` (`cargotrace_db`), SQLite `:memory:` untuk PHPUnit.
+- **Frontend**: Blade Templates, Tailwind CSS `v4`, Vanilla JS, Vite `7.3.7`, Leaflet `1.9.4`, Chart.js `4.6.2`.
+- **Pengujian**: PHPUnit `11.5.57` (`99 passed, 937 assertions`).
+
+---
+
+## Daftar Dokumentasi Proyek (12 Dokumen Akademik & Teknis)
+
+| No | Dokumen | Tautan | Ringkasan Isi |
+| :---: | :--- | :--- | :--- |
+| 1 | **README Utama** | [README.md](README.md) | Ringkasan eksekutif, fitur inti, tech stack, instalasi cepat, dan indeks dokumen. |
+| 2 | **Dokumentasi Teknis** | [docs/TECHNICAL_DOCUMENTATION.md](docs/TECHNICAL_DOCUMENTATION.md) | Spesifikasi komponen Laravel, services, policies, middlewares, dan Artisan commands. |
+| 3 | **Arsitektur Sistem** | [docs/SYSTEM_ARCHITECTURE.md](docs/SYSTEM_ARCHITECTURE.md) | Diagram alur permintaan, arsitektur berlapis, state machine tracking, dan pipeline data eksternal. |
+| 4 | **Dokumentasi Basis Data** | [docs/DATABASE_DOCUMENTATION.md](docs/DATABASE_DOCUMENTATION.md) | ERD Mermaid, kamus data lengkap 25 tabel MariaDB, foreign key, dan hasil audit integritas. |
+| 5 | **Dokumentasi API** | [docs/API_DOCUMENTATION.md](docs/API_DOCUMENTATION.md) | Referensi endpoint REST API (`/api/*`), Sanctum auth, channel Reverb, dan koleksi Postman. |
+| 6 | **Manual Pengguna** | [docs/USER_MANUAL.md](docs/USER_MANUAL.md) | Panduan penggunaan fitur harian, pelacakan kargo laut, filter/pencarian, dan JEK Assistant. |
+| 7 | **Panduan Admin, Operator & Customer** | [docs/ADMIN_OPERATOR_CUSTOMER_GUIDE.md](docs/ADMIN_OPERATOR_CUSTOMER_GUIDE.md) | Alur kerja terstruktur dan skenario operasional langkah demi langkah per peran + skenario demo. |
+| 8 | **Dokumentasi Keamanan** | [docs/SECURITY_DOCUMENTATION.md](docs/SECURITY_DOCUMENTATION.md) | Model otorisasi RBAC, mitigasi IDOR, audit `composer audit`, header keamanan, dan manajemen rahasia. |
+| 9 | **Dokumentasi Pengujian** | [docs/TESTING_DOCUMENTATION.md](docs/TESTING_DOCUMENTATION.md) | Hasil lengkap PHPUnit (`99 passed / 937 assertions`), Vite build, PHP lint, dan Browser E2E CDP. |
+| 10 | **Panduan Deployment & Hosting Gratis** | [docs/DEPLOYMENT_GUIDE.md](docs/DEPLOYMENT_GUIDE.md) | Checklist produksi, setup XAMPP/VPS, dan analisis realistis hosting gratis (anggaran Rp0). |
+| 11 | **Panduan Troubleshooting** | [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) | Penanganan masalah umum MariaDB, Vite manifest, Open-Meteo/AIS timeout, dan rate limiting. |
+| 12 | **Laporan Penyelesaian Proyek** | [docs/PROJECT_COMPLETION_REPORT.md](docs/PROJECT_COMPLETION_REPORT.md) | Rekap audit menyeluruh, perbaikan yang diimplementasikan, gap transparan, dan metrik kesiapan. |
+
+- Status perkembangan proyek terkini dan metrik bukti lengkap juga tercatat pada [CARGOTRACE_COMPLETION_STATUS.md](CARGOTRACE_COMPLETION_STATUS.md).
+- Referensi atribusi foto pelabuhan resmi tersedia pada [docs/MARITIME_IMAGE_SOURCES.md](docs/MARITIME_IMAGE_SOURCES.md) dan koleksi REST pada [docs/API_POSTMAN_COLLECTION.json](docs/API_POSTMAN_COLLECTION.json).
+
+---
+
+## Panduan Menjalankan Proyek Secara Lokal (Windows / XAMPP)
+
+### 1. Prasyarat
+- XAMPP dengan PHP `>= 8.2` dan MariaDB aktif pada port standar (`3306`).
+- Composer dan Node.js / npm.
+
+### 2. Instalasi & Konfigurasi Awal
+```powershell
+cd C:\xamp\htdocs\CargoTrace
+composer install
+npm install
+Copy-Item .env.example .env
+php artisan key:generate
+```
+Sesuaikan pengaturan database (`DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`) pada berkas `.env` lokal Anda tanpa pernah menyimpannya ke Git.
+
+### 3. Migrasi Database & Data Master
+```powershell
+php artisan migrate
+php artisan db:seed
+```
+Untuk mengisi dataset simulasi akademik (`52 customer`, `8 kapal`, `6 voyage`, `55+ pengiriman maritim`, `82 kontainer`, `55 manifes`):
+```powershell
+php artisan db:seed --class=MaritimeDemoSeeder
+```
+> **Catatan Keamanan:** Jangan gunakan `php artisan migrate:fresh` atau `db:wipe` pada database berisi data aktif. Gunakan perintah `php artisan cargotrace:create-user` untuk membuat akun Administrator/Operator secara interaktif tanpa menuliskan password di kode atau repositori.
+
+### 4. Kompilasi Aset & Menjalankan Server
+```powershell
+npm.cmd run build
+php -S 127.0.0.1:8000 -t public dev-server-router.php
+```
+Opsional untuk sinkronisasi berita RSS & WebSocket lokal:
+```powershell
+php artisan maritime:news-sync --force
+php artisan reverb:start
 ```
 
-Test suites cover authentication rate limiting & active-user checks, RBAC & IDOR isolation across shipments/containers/manifests/users, last-active-admin guards, tracking status transitions & sea milestones, departure delay rules, AIS freshness & missing-key behavior, RSS parsing & weather error handling, Leaflet map non-fabrication of unmapped events, bilingual notifications, and 50+ seeder idempotency.
-
----
-
-## Documentation & Production Deployment
-
-- [Technical Documentation (Architecture, Mermaid ERD, Data Dictionary, Role Matrix, Attributions)](docs/TECHNICAL_DOCUMENTATION.md)
-- [Production Hosting & Rollback Guide (cPanel & VPS)](docs/DEPLOYMENT_GUIDE.md)
-- [Postman API Collection (v2.1)](docs/API_POSTMAN_COLLECTION.json)
+### 5. Menjalankan Pengujian Otomatis
+```powershell
+php artisan test --no-ansi
+```

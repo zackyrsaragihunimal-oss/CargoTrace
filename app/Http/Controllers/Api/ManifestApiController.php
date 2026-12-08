@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Controllers\ManifestController;
 use App\Models\Manifest;
 use App\Models\Shipment;
+use App\Services\AuditLogService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -37,7 +38,7 @@ class ManifestApiController extends Controller
         return response()->json($query->latest()->paginate($perPage)->withQueryString());
     }
 
-    public function store(Request $request): JsonResponse
+    public function store(Request $request, AuditLogService $auditLogService): JsonResponse
     {
         $user = $request->user();
         abort_unless($user->can('create', Manifest::class), 403, __('maritime.common.forbidden'));
@@ -64,6 +65,11 @@ class ManifestApiController extends Controller
             'voyage_id' => $validated['voyage_id'] ?? $shipment->voyage_id,
             'customs_status' => $validated['customs_status'] ?? 'DRAFT',
             'created_by' => $user->id,
+        ]);
+
+        $auditLogService->record($request, 'MANIFEST_CREATED', 'Manifest', $manifest->id, null, [
+            'manifest_number' => $manifest->manifest_number,
+            'shipment_id' => $manifest->shipment_id,
         ]);
 
         return response()->json(['message' => __('maritime.manifests.created'), 'data' => $manifest], 201);
