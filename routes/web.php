@@ -140,6 +140,15 @@ Route::middleware(['auth', 'active'])->group(function () {
 
     // Maritime Fleet (Vessels / Ships), Ports, Voyages, Containers, Manifests, Maritime News.
     Route::get('/vessels', [VesselController::class, 'index'])->name('vessels.index');
+    Route::get('/vessels/ais-global/tilejson', [VesselController::class, 'globalTilesJson'])->name('vessels.ais-global.tilejson');
+    Route::get('/vessels/ais-global/tiles.json', [VesselController::class, 'globalTilesJson'])->name('vessels.ais-global.tiles-json');
+    Route::get('/vessels/ais-global/tiles/{z}/{x}/{y}', [VesselController::class, 'globalVectorTile'])
+        ->whereNumber(['z', 'x', 'y'])
+        ->name('vessels.ais-global.tile');
+    Route::get('/vessels/ais-global/stats', [VesselController::class, 'globalStats'])->name('vessels.ais-global.stats');
+    Route::get('/vessels/ais-global/vessel/{mmsi}', [VesselController::class, 'globalVesselSnapshot'])
+        ->whereNumber('mmsi')
+        ->name('vessels.ais-global.vessel');
     Route::get('/vessels/create', [VesselController::class, 'create'])->middleware('role:admin')->name('vessels.create');
     Route::post('/vessels', [VesselController::class, 'store'])->middleware('role:admin')->name('vessels.store');
     Route::post('/vessels/ais-corridors-sync', [VesselController::class, 'syncCorridors'])->middleware('role:admin,operator')->name('vessels.ais-corridors-sync');

@@ -46,6 +46,26 @@ return [
                 'wss://ais.openwaters.io/v1/stream'
             ),
 
+            'tiles_json_url' => rtrim(
+                (string) env(
+                    'CARGOTRACE_OPENWATERS_TILES_URL',
+                    'https://ais.openwaters.io/v1/vessels/tiles.json'
+                ),
+                '/'
+            ),
+
+            'stats_url' => rtrim(
+                (string) env(
+                    'CARGOTRACE_OPENWATERS_STATS_URL',
+                    'https://ais.openwaters.io/v1/stats'
+                ),
+                '/'
+            ),
+
+            'tiles_json_cache_seconds' => max(60, (int) env('CARGOTRACE_OPENWATERS_TILES_JSON_CACHE_SECONDS', 300)),
+
+            'tile_cache_seconds' => max(10, (int) env('CARGOTRACE_OPENWATERS_TILE_CACHE_SECONDS', 10)),
+
             'user_agent' => (string) env(
                 'CARGOTRACE_AIS_USER_AGENT',
                 'CargoTrace-Maritime/1.0 (+https://github.com/zackyrsaragihunimal-oss/CargoTrace)'

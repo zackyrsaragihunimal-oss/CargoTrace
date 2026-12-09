@@ -4,6 +4,10 @@ import './notifications';
 import './maritime-news-live';
 import './indonesia-map';
 import './jek-assistant';
+
+if (document.querySelector('[data-global-ais-map]')) {
+    import('./global-ais-map');
+}
 import './maritime-charts';
 
 const sidebarLayout = document.querySelector('.app-layout');

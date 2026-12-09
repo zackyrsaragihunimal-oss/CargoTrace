@@ -3,7 +3,7 @@
 - **Proyek:** CargoTrace Maritime (`C:\xamp\htdocs\CargoTrace`)
 - **Repositori / Branch:** `zackyrsaragihunimal-oss/CargoTrace` / `master`
 - **URL Produksi:** https://cargotrace-production-a1f82639.up.railway.app
-- **Pembaruan Terakhir:** 08 Desember 2026
+- **Pembaruan Terakhir:** 09 Desember 2026
 
 ---
 
@@ -38,14 +38,17 @@
 
 ## 3. Status Fitur, AIS, Cuaca & Verifikasi Browser
 
-- **AIS (`AisService`)**:
-  - Konfigurasi produksi memakai driver default `mock` (`CARGOTRACE_AIS_DRIVER` belum disetel ke eksternal berbayar; biaya layanan = Rp0) sehingga 6 posisi kapal demo (`vessel_positions_mock: 6`, real: `0`) berlabel jujur **`SIMULATED / MOCK AIS — Bukan Data Kapal Nyata`**.
-  - Probe REST gratis **OpenWaters** (`https://ais.openwaters.io/v1/vessels`) dari dalam container Railway berhasil **LIVE (`OPENWATERS_OK`, `events_seen: 2234` dari `7` koridor Indonesia, `30` kapal ter-cache di Corridor Monitor)**.
+- **AIS Real-Time Global (`Open Waters Vector Tiles` + `MapLibre GL JS`)**:
+  - Halaman `/vessels` mengintegrasikan peta **MapLibre GL JS** (`resources/js/global-ais-map.js` + `maplibre-worker.js`) ke endpoint vektor global resmi `https://ais.openwaters.io/v1/vessels/tiles.json` via proxy backend (`VesselController::globalTilesJson`, `globalVectorTile`, `globalStats`, `globalVesselSnapshot`) beserta filter wilayah (`Global`, `Indonesia`, `Asia`, `Eropa`, `Amerika`, `Samudra Hindia & Afrika`), refresh `10` detik, inspektur telemetri klik kapal (`MMSI`, koordinat, `SOG`, `COG`, status navigasi ITU, umur laporan & atribusi **Open Waters AIS**), serta toggle layer simulasi **`MOCK`** yang terpisah ketat tanpa pernah menggantikan data nyata saat gagal (`UNAVAILABLE` `503`).
+  - Uji browser Chrome headless lokal mengonfirmasi pemuatan `LIVE TILE STREAM` tanpa error JS/HTTP: **49,767 kapal aktif global**, **7–14 kapal di perairan Indonesia/Selat Malaka**, klik kapal nyata Belanda **OLIVIER (`MMSI 244170184`, status `LIVE`)**, serta viewport mobile `390x844` merender **154 kapal** dengan `overflowX: 0`.
+- **AIS Armada Demo (`AisService`)**:
+  - Konfigurasi armada memakai driver default `mock` untuk 8 kapal demo internal (`vessel_positions_mock: 6`, real: `0`) berlabel jujur **`SIMULATED / MOCK AIS — Bukan Data Kapal Nyata`**, sementara sinkronisasi snapshot koridor `MOCK`/REST tidak pernah mencocokkan nama kapal saja atau menimpa kapal demo dengan MMSI palsu.
+  - Probe REST gratis **OpenWaters** (`https://ais.openwaters.io/v1/vessels`) dari container Railway dan uji CLI juga terverifikasi **LIVE (`OPENWATERS_OK`)**.
 - **Cuaca Pelabuhan (`Open-Meteo`)**: Terverifikasi **LIVE HTTP 200** dari container Railway pada pelabuhan `IDTPP` (`27.2°C`, angin `3.4 km/h`, gelombang `0.14 m`), `IDSUB` (`28.6°C`), `IDBLW` (`26.3°C`), dan `IDMAK` (`26.3°C`), serta tampil langsung di halaman detail pelabuhan (`Jebel Ali Port Dubai: 26.2°C, Live API`). Error upstream tidak di-cache.
 - **Berita Maritim (`RSS`)**: Status feed `ACTIVE` (`gCaptain` & `The Maritime Executive`, `32` artikel di DB, `0` artikel bertanggal masa depan invalid).
 - **Verifikasi Browser Live di URL Produksi (`Chrome Headless CDP`)**:
   - Guest Desktop & Mobile (`1440x900`, `390x844`, `360x780`) dan seluruh halaman terautentikasi (`Admin`, `Operator`, `Customer`: Dashboard, Charts Bar/Doughnut, Leaflet Indonesia Map, Armada Kapal, Pelabuhan & Cuaca, Voyage, Shipment, Container, Manifest, Berita Maritim, Ekspor CSV `200` + PDF `%PDF-1.4` `200`, Pengaturan, Manajemen Pengguna, switch bahasa `ID`/`EN`) teruji **lulus (`0` JS console errors, `0` HTTP >=400 errors, `overflowX <= 0`)**. Akun QA sementara telah dihapus kembali setelah pengujian.
-- **Verifikasi Lokal (`php artisan test --no-ansi` & `npm run build`)**: `104 passed` (`1001 assertions`), Vite build sukses, Composer audit bersih.
+- **Verifikasi Lokal (`php artisan test --no-ansi` & `npm run build`)**: `107 passed` (`1034 assertions`), Vite build sukses (`maplibre-gl` lazy chunk + worker), `git diff --check` bersih, Composer audit bersih.
 
 ---
 

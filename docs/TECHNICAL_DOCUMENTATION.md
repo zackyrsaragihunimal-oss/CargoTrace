@@ -55,14 +55,15 @@ Dipicu otomatis setiap kali `DEPARTURE` direkam:
 - Jika keterlambatan `>=` `AppSetting::getValue('departure_delay_threshold_minutes', config('cargotrace.departure_delay_threshold_minutes', 60))` dan belum ada exception `DEPARTURE_DELAY` berstatus `OPEN`, layanan membuat satu `ShipmentException` otomatis dan mengirim notifikasi bertipe `DEPARTURE_DELAY` ke pelanggan.
 
 ### 3.3 `AisService` & Provider (`app/Services/Ais/`)
-Mengimplementasikan pola `AisProviderInterface`:
+Mengimplementasikan pola `AisProviderInterface` serta **Global AIS Vector Tile Integration**:
 - **Driver tersedia** (`config/cargotrace.php`): `mock` (`MockAisProvider`), `openwaters` (`OpenWatersAisProvider`), atau `disabled` / driver belum dikonfigurasi (`UnconfiguredAisProvider`).
-- **Klasifikasi Kesegaran (`classifyFreshness`)**:
-  - `<= 15 menit` -> `LIVE`
-  - `<= 180 menit` -> `DELAYED`
-  - `<= 24 jam` -> `STALE`
+- **Peta AIS Global Open Waters (`MapLibre GL JS` + `resources/js/global-ais-map.js` + `maplibre-worker.js`)**: Mengonsumsi TileJSON & vector tiles `https://ais.openwaters.io/v1/vessels/tiles.json` via proxy backend (`OpenWatersAisProvider::fetchTileJson`, `fetchVectorTile`, `fetchNetworkStats`, `fetchSingleVesselSnapshot`), lengkap dengan filter 6 wilayah (`Global`, `Indonesia`, `Asia`, `Eropa`, `Amerika`, `Samudra Hindia & Afrika`), refresh 10 detik, inspektor telemetri klik kapal, serta toggle layer demo `MOCK` yang benar-benar terpisah.
+- **Klasifikasi Kesegaran (`classifyFreshness` / `age_s`)**:
+  - `<= 15 menit` (`900s`) -> `LIVE`
+  - `<= 180 menit` (`10800s`) -> `DELAYED`
+  - `<= 24 jam` (`86400s`) -> `STALE`
   - `> 24 jam` -> `OFFLINE` / `UNAVAILABLE`
-- Isolasi data ketat: Posisi simulasi menyimpan `is_mock = true` (`source_provider = 'MOCK_AIS'`) dan tidak pernah menimpa `latestRealPosition()` (`is_mock = false`) ataupun mengubah status `Shipment` / `Voyage`.
+- Isolasi data ketat: Posisi simulasi menyimpan `is_mock = true` (`source_provider = 'MOCK_AIS'`) dan tidak pernah menimpa `latestRealPosition()` (`is_mock = false`), tidak menggantikan layar AIS dunia ketika upstream gagal, ataupun mengubah status `Shipment` / `Voyage`. Snapshot nyata dari inspektur REST hanya disimpan ke `vessel_positions` apabila `mmsi` 9 digit cocok eksak dengan kapal terdaftar di database.
 
 ### 3.4 `ExternalWeatherService`
 - Mengambil kondisi terkini dari `api.open-meteo.com/v1/forecast` serta metrik tinggi & periode gelombang dari `marine-api.open-meteo.com/v1/marine`.

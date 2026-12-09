@@ -83,9 +83,15 @@ Dokumen ini mencakup seluruh endpoint REST API internal (`/api/*` berbasis **Lar
 - **Verifikasi Nyata**: `php artisan maritime:news-sync --force` mengembalikan status `ACTIVE` dari kedua sumber dengan `69` artikel tersimpan di `maritime_news`.
 - **Frekuensi Pembaruan**: Sinkronisasi berlangsung secara berkala setiap **5 menit** via `php artisan schedule:run` (`routes/console.php`), dan apabila terdapat artikel baru yang masuk, halaman web terbuka menerima pembaruan instan melalui broadcast event `MaritimeNewsUpdated` pada channel `maritime.news`.
 
-### 3.3 AIS Vessel Position (`AisService` & `Open Waters AIS`)
-- **Konfigurasi Saat Ini**: `.env` lokal memakai `CARGOTRACE_AIS_DRIVER=mock` (menampilkan posisi simulasi dengan label **`SIMULATED / MOCK AIS`**) saat demo lokal.
-- **Provider Nyata (Open Waters AIS Free Tier)**: Adapter `OpenWatersAisProvider`, `OpenWatersWebSocketClient` (`wss://ais.openwaters.io/v1/stream`), dan `OpenWatersPayloadMapper` sudah diimplementasikan dan lulus seluruh tes ter-mock maupun verifikasi langsung `fetchAreaSnapshot([-6.5, 106.0, -5.5, 107.5], '24h')` yang mengembalikan **37 kapal nyata** secara anonim (`OPENWATERS_OK`).
+### 3.3 AIS Vessel Position (`AisService`, Open Waters AIS & Global Vector Tiles)
+- **Konfigurasi Armada Demo**: `.env` produksi dan lokal menggunakan `CARGOTRACE_AIS_DRIVER=mock` untuk 8 kapal demo internal (menampilkan lencana terpisah **`SIMULATED / MOCK AIS`** tanpa mengganti identitas kapal demo).
+- **Peta AIS Kapal Nyata Dunia (`Open Waters Vector Tiles`)**: Halaman `/vessels` memuat peta **MapLibre GL JS** dengan layer vektor global dari `https://ais.openwaters.io/v1/vessels/tiles.json` yang diproksikan secara aman melalui backend Laravel (`User-Agent` kustom & cache sesuai batas 10 detik/300 detik provider):
+  - `GET /vessels/ais-global/tilejson` & `/vessels/ais-global/tiles.json`: proxy TileJSON resmi Open Waters AIS.
+  - `GET /vessels/ais-global/tiles/{z}/{x}/{y}`: proxy vector tile `.mvt` dengan cache `10` detik aman UTF-8.
+  - `GET /vessels/ais-global/stats`: statistik jaringan global & jumlah stasiun aktif (`/v1/stats`, cache `30` detik).
+  - `GET /vessels/ais-global/vessel/{mmsi}`: snapshot REST kapal nyata tervalidasi MMSI (`OPENWATERS_OK`) serta sinkronisasi posisi hanya jika MMSI 9-digit cocok persis (tidak pernah mencocokkan nama kapal).
+  - Ketika upstream gagal (`503`), endpoint mengembalikan status `UNAVAILABLE` tanpa memalsukan kapal `MOCK` sebagai data nyata.
+- **Provider Streaming (`OpenWatersWebSocketClient`)**: Adapter `OpenWatersAisProvider`, `OpenWatersWebSocketClient` (`wss://ais.openwaters.io/v1/stream`), dan `OpenWatersPayloadMapper` tersedia penuh untuk eksekusi CLI `php artisan ais:stream-worker`.
 
 ### 3.4 Modul Web Baru: `/reports` & `/settings`
 - `GET /reports`, `GET /reports/export/csv`, `GET /reports/export/pdf` (`role:admin,operator,customer`): laporan pengiriman kargo laut terisolasi `Shipment::visibleTo($user)` beserta ekspor CSV UTF-8 BOM aman formula dan dokumen PDF `%PDF-1.4`.

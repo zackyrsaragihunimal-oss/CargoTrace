@@ -249,4 +249,124 @@ class OpenWatersAisTest extends TestCase
         $scrubbed = OpenWatersAisProvider::scrubSecrets("Authorization: Bearer {$secretToken} timeout on {$secretToken}");
         $this->assertStringNotContainsString($secretToken, $scrubbed);
     }
+
+    public function test_global_ais_tilejson_vector_tile_stats_and_vessel_lookup_respect_cache_and_never_fake_on_error(): void
+    {
+        \Illuminate\Support\Facades\Cache::flush();
+        $secretToken = 'ow_secret_never_leak_tiles_12345';
+        config()->set('cargotrace.ais.api_key', $secretToken);
+        config()->set('cargotrace.ais.openwaters.tiles_json_url', 'https://ais.openwaters.io/v1/vessels/tiles.json');
+        config()->set('cargotrace.ais.openwaters.stats_url', 'https://ais.openwaters.io/v1/stats');
+
+        $user = User::factory()->create(['role' => 'operator', 'is_active' => true]);
+        $matchedVessel = Vessel::factory()->create(['mmsi' => '257123456', 'name' => 'MV Real Match Demo']);
+        $sameNameWrongMmsi = Vessel::factory()->create(['mmsi' => '525999777', 'name' => 'OSLO BULK']);
+
+        $mockMvtBinary = "\x1a\x0bvessels\x12\x02\x00\x00";
+
+        Http::fake([
+            'https://ais.openwaters.io/v1/vessels/tiles.json' => Http::response([
+                'tilejson' => '3.0.0',
+                'attribution' => 'Open Waters AIS',
+                'minzoom' => 0,
+                'maxzoom' => 14,
+                'tiles' => ['https://ais.openwaters.io/v1/vessels/tiles/{z}/{x}/{y}'],
+                'vector_layers' => [['id' => 'vessels', 'fields' => ['mmsi' => 'Number']]],
+            ], 200),
+            'https://ais.openwaters.io/v1/vessels/tiles/2/3/2' => Http::response(
+                $mockMvtBinary,
+                200,
+                ['Content-Type' => 'application/vnd.mapbox-vector-tile']
+            ),
+            'https://ais.openwaters.io/v1/stats' => Http::response([
+                'time' => '2026-12-08T16:30:00Z',
+                'stations' => ['active' => 94, 'total' => 132],
+                'vessels' => ['active' => 49355, 'with_position' => 49083, 'total' => 479874],
+                'events' => ['per_second' => 364.5],
+            ], 200),
+            'https://ais.openwaters.io/v1/vessels/257123456' => Http::response([
+                'type' => 'Feature',
+                'geometry' => ['type' => 'Point', 'coordinates' => [10.74, 59.91]],
+                'properties' => [
+                    'mmsi' => 257123456,
+                    'name' => 'OSLO BULK',
+                    'sog' => 10.2,
+                    'cog' => 185,
+                    'nav_status' => 0,
+                    'source' => 'aishub',
+                    'seen' => now('UTC')->subMinutes(2)->toIso8601String(),
+                ],
+            ], 200),
+        ]);
+
+        // TileJSON proxy rewrites tile URLs cleanly to CargoTrace origin without leaking API key.
+        $tjRes = $this->actingAs($user)->getJson(route('vessels.ais-global.tiles-json'));
+        $tjRes->assertOk()
+            ->assertJsonPath('tilejson', '3.0.0')
+            ->assertJsonPath('minzoom', 0)
+            ->assertJsonPath('maxzoom', 14);
+        $this->assertStringContainsString('/vessels/ais-global/tiles/{z}/{x}/{y}', $tjRes->json('tiles.0'));
+        $this->assertStringNotContainsString($secretToken, $tjRes->getContent());
+
+        // Binary MVT vector tile is cached cleanly in base64 and returned with max-age=10.
+        $tileRes = $this->actingAs($user)->get(route('vessels.ais-global.tile', ['z' => 2, 'x' => 3, 'y' => 2]));
+        $tileRes->assertOk();
+        $this->assertSame($mockMvtBinary, $tileRes->getContent());
+        $this->assertStringContainsString('max-age=10', (string) $tileRes->headers->get('Cache-Control'));
+
+        // Out-of-bounds tile returns 404 safely.
+        $this->actingAs($user)->get(route('vessels.ais-global.tile', ['z' => 2, 'x' => 99, 'y' => 99]))
+            ->assertNotFound();
+
+        // Stats endpoint returns real counts and caches.
+        $statsRes = $this->actingAs($user)->getJson(route('vessels.ais-global.stats'));
+        $statsRes->assertOk()
+            ->assertJsonPath('available', true)
+            ->assertJsonPath('active_vessels', 49355)
+            ->assertJsonPath('active_stations', 94);
+
+        // Single vessel lookup persists ONLY by MMSI match, never matching same-name demo vessel or renaming master vessel.
+        $vesselRes = $this->actingAs($user)->getJson(route('vessels.ais-global.vessel', ['mmsi' => '257123456']));
+        $vesselRes->assertOk()
+            ->assertJsonPath('available', true)
+            ->assertJsonPath('mmsi', '257123456')
+            ->assertJsonPath('persisted_to_db', true);
+        $this->assertSame('MV Real Match Demo', $matchedVessel->fresh()->name);
+        $this->assertSame(0, VesselPosition::where('vessel_id', $sameNameWrongMmsi->id)->where('is_mock', false)->count());
+        $this->assertSame(1, VesselPosition::where('vessel_id', $matchedVessel->id)->where('is_mock', false)->count());
+    }
+
+    public function test_global_ais_endpoints_return_503_unavailable_without_mock_fallback_when_upstream_fails(): void
+    {
+        \Illuminate\Support\Facades\Cache::flush();
+        $user = User::factory()->create(['role' => 'operator', 'is_active' => true]);
+
+        Http::fake(['https://ais.openwaters.io/*' => Http::response([], 503)]);
+
+        $this->actingAs($user)->getJson(route('vessels.ais-global.tiles-json'))
+            ->assertStatus(503)
+            ->assertJsonPath('available', false)
+            ->assertJsonPath('status', 'UNAVAILABLE');
+
+        $this->actingAs($user)->getJson(route('vessels.ais-global.stats'))
+            ->assertStatus(503)
+            ->assertJsonPath('available', false);
+
+        $this->actingAs($user)->get(route('vessels.ais-global.tile', ['z' => 2, 'x' => 3, 'y' => 2]))
+            ->assertStatus(503);
+    }
+
+    public function test_vessels_page_renders_global_ais_world_map_with_regions_and_legend(): void
+    {
+        $customer = User::factory()->create(['role' => 'customer', 'is_active' => true, 'preferred_language' => 'id']);
+
+        $this->actingAs($customer)
+            ->get(route('vessels.index'))
+            ->assertOk()
+            ->assertSee('data-global-ais-map', false)
+            ->assertSee('data-ais-region="indonesia"', false)
+            ->assertSee('data-ais-region="europe"', false)
+            ->assertSee('data-ais-region="americas"', false)
+            ->assertSee('https://openwaters.io/ais/#license', false);
+    }
 }

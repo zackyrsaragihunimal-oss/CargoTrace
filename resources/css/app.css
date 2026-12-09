@@ -4075,6 +4075,152 @@ textarea:focus-visible {
     padding-top: 8px;
 }
 
+/* Global Open Waters Vector AIS World Map */
+.ct-global-ais-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 14px;
+    margin-bottom: 14px;
+}
+
+.ct-global-ais-regions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.ct-region-btn.is-active {
+    background: var(--ct-navy);
+    border-color: var(--ct-navy);
+    color: #ffffff;
+}
+
+.ct-global-ais-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
+.ct-global-ais-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.75fr) minmax(260px, 1fr);
+    gap: 16px;
+    align-items: stretch;
+}
+
+.ct-global-ais-map-wrap {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--ct-border);
+    border-radius: 12px;
+    overflow: hidden;
+    background: #E8F1F5;
+    min-width: 0;
+}
+
+.ct-global-ais-canvas {
+    width: 100%;
+    height: 430px;
+    min-height: 320px;
+}
+
+.ct-global-ais-inspector {
+    border: 1px solid var(--ct-border);
+    border-radius: 12px;
+    padding: 16px;
+    background: #FFFFFF;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.ct-global-ais-empty {
+    color: var(--ct-text-muted);
+    font-size: 13px;
+    line-height: 1.55;
+}
+
+.ct-global-ais-empty strong {
+    display: block;
+    font-size: 14px;
+    color: var(--ct-navy);
+    margin-bottom: 6px;
+}
+
+.ct-global-ais-source-note {
+    margin-top: 14px;
+    padding-top: 10px;
+    border-top: 1px solid #EEF2F6;
+    font-size: 12px;
+    color: var(--ct-text-muted);
+}
+
+.ct-global-ais-detail-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+    padding-bottom: 10px;
+    margin-bottom: 10px;
+    border-bottom: 1px solid #EEF2F6;
+}
+
+.ct-global-ais-detail-head strong {
+    color: var(--ct-navy);
+    font-size: 15px;
+    word-break: break-word;
+}
+
+.ct-global-ais-dl {
+    margin: 0;
+    display: grid;
+    gap: 8px;
+}
+
+.ct-global-ais-dl > div {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 10px;
+    font-size: 12.5px;
+    border-bottom: 1px dashed #F1F5F9;
+    padding-bottom: 5px;
+}
+
+.ct-global-ais-dl dt {
+    color: var(--ct-text-muted);
+    font-weight: 600;
+}
+
+.ct-global-ais-dl dd {
+    margin: 0;
+    color: var(--ct-navy);
+    font-weight: 700;
+    text-align: right;
+    word-break: break-word;
+}
+
+@media (max-width: 1024px) {
+    .ct-global-ais-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .ct-global-ais-canvas {
+        height: 360px;
+    }
+}
+
+@media (max-width: 640px) {
+    .ct-global-ais-canvas {
+        height: 310px;
+        min-height: 280px;
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
 
     *,

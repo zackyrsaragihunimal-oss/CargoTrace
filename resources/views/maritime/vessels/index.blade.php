@@ -22,6 +22,11 @@
 
     <x-ui.flash-alerts />
 
+    <x-maritime.global-ais-map
+        :config="$globalAisConfig ?? []"
+        :demo-markers="$demoFleetMapMarkers ?? []"
+    />
+
     <section class="ct-m-card">
         <form method="GET" action="{{ route('vessels.index') }}" class="ct-m-filter-bar">
             <div style="flex:1; min-width:220px;">

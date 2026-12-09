@@ -37,6 +37,9 @@
                         </button>
                     </form>
                 @endif
+                <a href="{{ route('vessels.index') }}#global-ais-map" class="ct-btn ct-btn-sm ct-btn-navy">
+                    {{ __('maritime.global_ais.open_global_map') }}
+                </a>
             </div>
         </div>
 

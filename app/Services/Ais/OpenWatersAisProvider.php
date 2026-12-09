@@ -5,6 +5,7 @@ namespace App\Services\Ais;
 use App\Models\Vessel;
 use App\Models\Voyage;
 use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -296,6 +297,278 @@ class OpenWatersAisProvider implements AisProviderInterface
             'vessels' => $mapped,
             'attribution' => $collectionAttr,
         ];
+    }
+
+    /**
+     * Fetch and cache Open Waters TileJSON (respecting 300s upstream TTL), rewriting tiles URLs to same-origin proxy.
+     *
+     * @return array{available: bool, status: string, tilejson?: array<string, mixed>, error?: string}
+     */
+    public function fetchTileJson(string $proxyTileTemplate): array
+    {
+        $cacheKey = 'cargotrace:openwaters:tilejson:' . md5($proxyTileTemplate);
+        $cached = Cache::get($cacheKey);
+        if (is_array($cached) && ! empty($cached['available']) && ! empty($cached['tilejson'])) {
+            return $cached;
+        }
+
+        $url = trim((string) config('cargotrace.ais.openwaters.tiles_json_url', 'https://ais.openwaters.io/v1/vessels/tiles.json'));
+        if ($url === '') {
+            return ['available' => false, 'status' => 'UNAVAILABLE', 'error' => 'MISSING_TILES_URL'];
+        }
+
+        try {
+            $response = $this->httpClient()->get($url);
+        } catch (Throwable $exception) {
+            Log::warning('Open Waters TileJSON fetch failed', ['error' => self::scrubSecrets($exception->getMessage())]);
+
+            return ['available' => false, 'status' => 'UNAVAILABLE', 'error' => 'CONNECTION_ERROR'];
+        }
+
+        if ($response->status() === 429) {
+            return ['available' => false, 'status' => 'RATE_LIMITED', 'error' => 'RATE_LIMITED'];
+        }
+
+        $payload = $response->json();
+        if (! $response->successful() || ! is_array($payload) || empty($payload['tiles']) || ! is_array($payload['tiles'])) {
+            return ['available' => false, 'status' => 'UNAVAILABLE', 'error' => 'INVALID_TILEJSON'];
+        }
+
+        $upstreamTemplate = (string) ($payload['tiles'][0] ?? 'https://ais.openwaters.io/v1/vessels/tiles/{z}/{x}/{y}');
+        Cache::put('cargotrace:openwaters:upstream_tile_template', $upstreamTemplate, now()->addSeconds(
+            (int) config('cargotrace.ais.openwaters.tiles_json_cache_seconds', 300)
+        ));
+
+        $payload['tiles'] = [$proxyTileTemplate];
+        $payload['minzoom'] = isset($payload['minzoom']) ? (int) $payload['minzoom'] : 0;
+        $payload['maxzoom'] = isset($payload['maxzoom']) ? min(14, (int) $payload['maxzoom']) : 14;
+        $payload['attribution'] = '<a href="https://openwaters.io/ais/#license" target="_blank" rel="noopener noreferrer">Open Waters AIS</a>';
+
+        $result = [
+            'available' => true,
+            'status' => 'ACTIVE',
+            'tilejson' => $payload,
+        ];
+
+        Cache::put($cacheKey, $result, now()->addSeconds(
+            (int) config('cargotrace.ais.openwaters.tiles_json_cache_seconds', 300)
+        ));
+
+        return $result;
+    }
+
+    /**
+     * Fetch and cache a single binary Mapbox Vector Tile (.mvt) respecting provider 10s cache interval.
+     * Binary payloads are base64-encoded in cache so database cache drivers remain UTF-8 safe.
+     *
+     * @return array{ok: bool, http_status: int, empty?: bool, content_type?: string, body?: string, error?: string}
+     */
+    public function fetchVectorTile(int $z, int $x, int $y): array
+    {
+        if ($z < 0 || $z > 14) {
+            return ['ok' => false, 'http_status' => 404, 'error' => 'ZOOM_OUT_OF_RANGE'];
+        }
+
+        $maxIndex = (1 << $z) - 1;
+        if ($x < 0 || $y < 0 || $x > $maxIndex || $y > $maxIndex) {
+            return ['ok' => false, 'http_status' => 404, 'error' => 'TILE_OUT_OF_BOUNDS'];
+        }
+
+        $ttl = max(10, (int) config('cargotrace.ais.openwaters.tile_cache_seconds', 10));
+        $cacheKey = "cargotrace:openwaters:mvt:{$z}:{$x}:{$y}";
+        $cached = Cache::get($cacheKey);
+        if (is_array($cached) && ! empty($cached['ok'])) {
+            return [
+                'ok' => true,
+                'http_status' => ! empty($cached['empty']) ? 204 : 200,
+                'empty' => ! empty($cached['empty']),
+                'content_type' => (string) ($cached['content_type'] ?? 'application/vnd.mapbox-vector-tile'),
+                'body' => ! empty($cached['b64']) ? (base64_decode((string) $cached['b64'], true) ?: '') : '',
+            ];
+        }
+
+        $template = (string) Cache::get(
+            'cargotrace:openwaters:upstream_tile_template',
+            'https://ais.openwaters.io/v1/vessels/tiles/{z}/{x}/{y}'
+        );
+        $tileUrl = str_replace(['{z}', '{x}', '{y}'], [(string) $z, (string) $x, (string) $y], $template);
+
+        try {
+            $response = $this->httpClient()
+                ->withHeaders(['Accept' => 'application/vnd.mapbox-vector-tile, application/x-protobuf, */*'])
+                ->get($tileUrl);
+        } catch (Throwable $exception) {
+            Log::warning('Open Waters MVT tile fetch failed', ['z' => $z, 'x' => $x, 'y' => $y, 'error' => self::scrubSecrets($exception->getMessage())]);
+
+            return ['ok' => false, 'http_status' => 503, 'error' => 'CONNECTION_ERROR'];
+        }
+
+        $status = $response->status();
+        if ($status === 429) {
+            return ['ok' => false, 'http_status' => 429, 'error' => 'RATE_LIMITED'];
+        }
+
+        if ($status === 204) {
+            Cache::put($cacheKey, ['ok' => true, 'empty' => true], now()->addSeconds($ttl));
+
+            return ['ok' => true, 'http_status' => 204, 'empty' => true, 'content_type' => 'application/vnd.mapbox-vector-tile', 'body' => ''];
+        }
+
+        $body = $response->body();
+        if (! $response->successful() || $body === '') {
+            return ['ok' => false, 'http_status' => 503, 'error' => 'UPSTREAM_UNAVAILABLE'];
+        }
+
+        $contentType = $response->header('Content-Type') ?: 'application/vnd.mapbox-vector-tile';
+        Cache::put($cacheKey, [
+            'ok' => true,
+            'empty' => false,
+            'content_type' => $contentType,
+            'b64' => base64_encode($body),
+        ], now()->addSeconds($ttl));
+
+        return [
+            'ok' => true,
+            'http_status' => 200,
+            'empty' => false,
+            'content_type' => $contentType,
+            'body' => $body,
+        ];
+    }
+
+    /**
+     * Fetch global Open Waters network stats (cached 30s, never caching upstream failures).
+     *
+     * @return array<string, mixed>
+     */
+    public function fetchNetworkStats(): array
+    {
+        $cacheKey = 'cargotrace:openwaters:network_stats';
+        $cached = Cache::get($cacheKey);
+        if (is_array($cached) && ! empty($cached['available'])) {
+            return $cached;
+        }
+
+        $url = trim((string) config('cargotrace.ais.openwaters.stats_url', 'https://ais.openwaters.io/v1/stats'));
+        if ($url === '') {
+            return ['available' => false, 'status' => 'UNAVAILABLE', 'error' => 'MISSING_STATS_URL'];
+        }
+
+        try {
+            $response = $this->httpClient()->get($url);
+        } catch (Throwable $exception) {
+            Log::warning('Open Waters stats fetch failed', ['error' => self::scrubSecrets($exception->getMessage())]);
+
+            return ['available' => false, 'status' => 'UNAVAILABLE', 'error' => 'CONNECTION_ERROR'];
+        }
+
+        if ($response->status() === 429) {
+            return ['available' => false, 'status' => 'RATE_LIMITED', 'error' => 'RATE_LIMITED'];
+        }
+
+        $data = $response->json();
+        if (! $response->successful() || ! is_array($data)) {
+            return ['available' => false, 'status' => 'UNAVAILABLE', 'error' => 'UPSTREAM_UNAVAILABLE'];
+        }
+
+        $summary = [
+            'available' => true,
+            'status' => 'ACTIVE',
+            'active_vessels' => (int) ($data['vessels']['active'] ?? 0),
+            'vessels_with_position' => (int) ($data['vessels']['with_position'] ?? 0),
+            'total_vessels' => (int) ($data['vessels']['total'] ?? 0),
+            'active_stations' => (int) ($data['stations']['active'] ?? 0),
+            'total_stations' => (int) ($data['stations']['total'] ?? 0),
+            'events_per_second' => isset($data['events']['per_second']) ? round((float) $data['events']['per_second'], 1) : null,
+            'provider_time' => $data['time'] ?? null,
+            'fetched_at' => now()->toIso8601String(),
+            'fetched_at_human' => now()->format('d M Y H:i:s'),
+            'attribution' => 'Open Waters AIS (https://openwaters.io/ais/#license)',
+        ];
+
+        Cache::put($cacheKey, $summary, now()->addSeconds(30));
+
+        return $summary;
+    }
+
+    /**
+     * Fetch a single real vessel snapshot from Open Waters REST by validated 9-digit MMSI.
+     * Only persists if an existing master Vessel matches exact MMSI (never by name alone).
+     *
+     * @return array<string, mixed>
+     */
+    public function fetchSingleVesselSnapshot(string $rawMmsi): array
+    {
+        $mmsi = $this->mapper->normalizeMmsi($rawMmsi);
+        if ($mmsi === null) {
+            return ['available' => false, 'status' => 'UNAVAILABLE', 'reason' => 'INVALID_MMSI'];
+        }
+
+        $cacheKey = "cargotrace:openwaters:vessel:{$mmsi}";
+        $payload = Cache::get($cacheKey);
+        if (! is_array($payload)) {
+            $dummyVessel = new Vessel(['mmsi' => $mmsi]);
+            $outcome = $this->fetchVesselOutcome($dummyVessel, null);
+            if (($outcome['outcome'] ?? '') !== 'FOUND' || ! is_array($outcome['position'] ?? null)) {
+                return [
+                    'available' => false,
+                    'status' => in_array($outcome['outcome'] ?? '', ['UNAVAILABLE', 'RATE_LIMITED'], true) ? 'UNAVAILABLE' : 'NO_COVERAGE',
+                    'reason' => $outcome['reason'] ?? 'OPENWATERS_NO_POSITION',
+                    'attribution' => $outcome['attribution'] ?? 'Open Waters AIS (https://openwaters.io/ais/#license)',
+                ];
+            }
+
+            $pos = $outcome['position'];
+            $raw = is_array($pos['raw_payload'] ?? null) ? $pos['raw_payload'] : [];
+            $aisService = app(\App\Services\AisService::class);
+            $matchedVessel = Vessel::query()->where('mmsi', $mmsi)->first();
+            $persisted = false;
+
+            if ($matchedVessel !== null) {
+                $activeVoyage = $matchedVessel->voyages()
+                    ->whereIn('status', ['UNDERWAY', 'BOARDING_CARGO', 'DELAYED', 'SCHEDULED'])
+                    ->latest('scheduled_departure_at')
+                    ->first();
+                $aisService->persistTelemetry($matchedVessel, $pos, $activeVoyage);
+                $persisted = true;
+                $matchedName = $matchedVessel->name;
+            } else {
+                $matchedName = null;
+            }
+
+            $observedAt = $pos['observed_at'] instanceof \Carbon\CarbonInterface
+                ? $pos['observed_at']
+                : \Carbon\Carbon::parse((string) $pos['observed_at']);
+
+            $payload = [
+                'available' => true,
+                'status' => $aisService->classifyDisplayStatus($observedAt, false, true),
+                'mmsi' => $mmsi,
+                'name' => $raw['vessel_name'] ?? null,
+                'imo' => $raw['imo'] ?? null,
+                'callsign' => $raw['callsign'] ?? null,
+                'flag' => $raw['flag'] ?? null,
+                'destination' => $raw['destination'] ?? null,
+                'latitude' => (float) $pos['latitude'],
+                'longitude' => (float) $pos['longitude'],
+                'speed_knots' => $pos['speed_knots'],
+                'course_deg' => $pos['course_deg'],
+                'heading_deg' => $pos['heading_deg'],
+                'nav_status' => $pos['nav_status'],
+                'source_provider' => 'OPEN_WATERS_AIS',
+                'upstream_source' => $pos['upstream_source'] ?? ($raw['source'] ?? null),
+                'station' => $raw['station'] ?? null,
+                'attribution' => $pos['attribution'] ?? 'Open Waters AIS (https://openwaters.io/ais/#license)',
+                'observed_at' => $observedAt->toIso8601String(),
+                'observed_at_human' => $observedAt->format('d M Y H:i:s'),
+                'matched_fleet_vessel' => $matchedName,
+                'persisted_to_db' => $persisted,
+            ];
+
+            Cache::put($cacheKey, $payload, now()->addSeconds(15));
+        }
+
+        return $payload;
     }
 
     public function hasApiKey(): bool

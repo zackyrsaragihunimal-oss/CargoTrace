@@ -4,11 +4,14 @@ namespace App\Http\Controllers;
 
 use App\Models\Carrier;
 use App\Models\Vessel;
+use App\Services\Ais\OpenWatersAisProvider;
 use App\Services\AisService;
 use App\Services\AuditLogService;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Validation\Rule;
 
 class VesselController extends Controller
@@ -61,8 +64,30 @@ class VesselController extends Controller
             : 'name';
         $direction = $request->input('dir') === 'desc' ? 'desc' : 'asc';
 
+        $vesselsPaginator = $query->orderBy($sort, $direction)->paginate(12)->withQueryString();
+        $demoFleetMapMarkers = Vessel::query()
+            ->where('is_active', true)
+            ->with('latestPosition')
+            ->get()
+            ->filter(fn (Vessel $v) => $v->latestPosition !== null && (bool) $v->latestPosition->is_mock)
+            ->map(fn (Vessel $v): array => [
+                'id' => $v->id,
+                'name' => $v->name,
+                'imo' => $v->imo_number,
+                'mmsi' => $v->mmsi,
+                'lat' => (float) $v->latestPosition->latitude,
+                'lng' => (float) $v->latestPosition->longitude,
+                'speed_knots' => $v->latestPosition->speed_knots !== null ? (float) $v->latestPosition->speed_knots : null,
+                'course_deg' => $v->latestPosition->course_deg !== null ? (float) $v->latestPosition->course_deg : null,
+                'observed_at' => $v->latestPosition->observed_at?->format('d M Y H:i'),
+                'url' => route('vessels.show', $v),
+                'is_mock' => true,
+            ])
+            ->values()
+            ->all();
+
         return view('maritime.vessels.index', [
-            'vessels' => $query->orderBy($sort, $direction)->paginate(12)->withQueryString(),
+            'vessels' => $vesselsPaginator,
             'carriers' => Carrier::where('is_active', true)->orderBy('name')->get(['id', 'name']),
             'vesselTypes' => self::VESSEL_TYPES,
             'statuses' => self::OPERATIONAL_STATUSES,
@@ -74,6 +99,14 @@ class VesselController extends Controller
             'corridorVessels' => $request->user()->isAdmin() || $request->user()->isOperator()
                 ? $aisService->getCorridorSnapshot(12)
                 : [],
+            'demoFleetMapMarkers' => $demoFleetMapMarkers,
+            'globalAisConfig' => [
+                'tilesJsonUrl' => route('vessels.ais-global.tilejson'),
+                'tileTemplateUrl' => url('/vessels/ais-global/tiles/{z}/{x}/{y}'),
+                'statsUrl' => route('vessels.ais-global.stats'),
+                'vesselDetailBaseUrl' => url('/vessels/ais-global/vessel'),
+                'refreshSeconds' => max(10, (int) config('cargotrace.ais.openwaters.tile_cache_seconds', 10)),
+            ],
         ]);
     }
 
@@ -199,6 +232,71 @@ class VesselController extends Controller
         $auditLogService->record($request, 'VESSEL_DELETED', 'Vessel', $vesselId, ['imo_number' => $imo], null);
 
         return redirect()->route('vessels.index')->with('success', __('maritime.vessels.deleted'));
+    }
+
+    public function globalTilesJson(OpenWatersAisProvider $provider): JsonResponse
+    {
+        $tileTemplate = url('/vessels/ais-global/tiles/{z}/{x}/{y}');
+        $result = $provider->fetchTileJson($tileTemplate);
+
+        if (empty($result['available']) || empty($result['tilejson'])) {
+            return response()->json([
+                'available' => false,
+                'status' => $result['status'] ?? 'UNAVAILABLE',
+                'error' => $result['error'] ?? 'UPSTREAM_UNAVAILABLE',
+            ], 503);
+        }
+
+        return response()
+            ->json($result['tilejson'], 200)
+            ->header('Cache-Control', 'public, max-age=300');
+    }
+
+    public function globalVectorTile(int $z, int $x, int $y, OpenWatersAisProvider $provider): Response
+    {
+        $tile = $provider->fetchVectorTile($z, $x, $y);
+
+        if (empty($tile['ok'])) {
+            return response('', $tile['http_status'] ?? 503, [
+                'Cache-Control' => 'no-store',
+                'X-CargoTrace-AIS-Status' => 'UNAVAILABLE',
+            ]);
+        }
+
+        $ttl = max(10, (int) config('cargotrace.ais.openwaters.tile_cache_seconds', 10));
+
+        if (! empty($tile['empty'])) {
+            return response('', 204, [
+                'Cache-Control' => "public, max-age={$ttl}",
+            ]);
+        }
+
+        return response((string) ($tile['body'] ?? ''), 200, [
+            'Content-Type' => (string) ($tile['content_type'] ?? 'application/vnd.mapbox-vector-tile'),
+            'Cache-Control' => "public, max-age={$ttl}",
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    public function globalStats(OpenWatersAisProvider $provider): JsonResponse
+    {
+        $stats = $provider->fetchNetworkStats();
+
+        if (empty($stats['available'])) {
+            return response()->json($stats, 503);
+        }
+
+        return response()
+            ->json($stats, 200)
+            ->header('Cache-Control', 'public, max-age=30');
+    }
+
+    public function globalVesselSnapshot(string $mmsi, OpenWatersAisProvider $provider): JsonResponse
+    {
+        $data = $provider->fetchSingleVesselSnapshot($mmsi);
+        $status = ! empty($data['available']) ? 200 : (($data['status'] ?? '') === 'NO_COVERAGE' ? 404 : 503);
+
+        return response()->json($data, $status);
     }
 
     /**
